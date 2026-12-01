@@ -77,6 +77,32 @@ class StreamPrinter:
         return bool(response) and self.tail.endswith(response + "\n")
 
 
+def _after_turn(stream: StreamPrinter | None, response: str) -> None:
+    """Print what is left of a finished REPL turn.
+
+    With ``--stream`` the answer is normally already on screen, so only a blank
+    line is needed; anything the loop returned without streaming (the turn
+    limit, for example) still has to be printed. Without the flag nothing has
+    been shown yet, so the whole response is printed.
+    """
+    if stream is None:
+        print(f"\n{response}\n")
+    elif stream.shown_finally(response):
+        print()
+    else:
+        print(f"\n{response}\n")
+
+
+def _after_task(stream: StreamPrinter | None, response: str) -> None:
+    """Print what is left of a one-shot (task mode) turn.
+
+    Task mode prints the response plainly, without the REPL's blank margins,
+    so a piped run keeps a clean single block of output.
+    """
+    if stream is None or not stream.shown_finally(response):
+        print(response)
+
+
 def _force_utf8_console() -> None:
     """Make stdout/stderr UTF-8 so em dashes and CJK paths survive.
 
@@ -233,11 +259,7 @@ def main(argv: list[str] | None = None) -> None:
             on_text=stream,
         )
         sessions.save(session_id, messages, {"workspace": str(workspace)})
-        if stream is None:
-            print(response)
-        elif not stream.shown_finally(response):
-            # Nothing was streamed for the final answer (e.g. the turn limit).
-            print(response)
+        _after_task(stream, response)
         return
 
     print(f"tiny-claude-code — working in {workspace}")
@@ -313,11 +335,7 @@ def main(argv: list[str] | None = None) -> None:
             on_text=stream,
         )
         sessions.save(session_id, messages, {"workspace": str(workspace)})
-        if stream is None or not stream.shown_finally(response):
-            print(f"\n{response}\n")
-        else:
-            # The answer is already on screen; just leave a blank line.
-            print()
+        _after_turn(stream, response)
 
 
 def handle_memory_command(memory: MemoryManager, command: str) -> str:
