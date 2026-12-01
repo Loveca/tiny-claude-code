@@ -116,6 +116,40 @@ def test_two_tool_calls_stay_separate() -> None:
     assert response.content[1].input == {"path": "a.txt"}
 
 
+def test_parallel_tool_calls_without_ids_stay_separate() -> None:
+    """A provider that omits ids still gets one block per call.
+
+    The two starts cannot be told apart by id, so any start after arguments
+    have already been streamed is treated as the next call.
+    """
+    response = _collect(
+        ToolUseStart(id="", name=""),
+        ToolUseStart(id="", name="bash"),
+        ToolUseArgsDelta(partial_json='{"command": "ls"}'),
+        ToolUseStart(id="", name="read"),
+        ToolUseArgsDelta(partial_json='{"path": "b.txt"}'),
+        MessageStop(stop_reason="tool_use"),
+    ).response()
+
+    assert [block.name for block in response.content] == ["bash", "read"]
+    assert response.content[0].input == {"command": "ls"}
+    assert response.content[1].input == {"path": "b.txt"}
+
+
+def test_split_name_on_the_same_call_appends_instead_of_splitting() -> None:
+    """Name fragments arrive as repeated starts with no arguments in between."""
+    response = _collect(
+        ToolUseStart(id="", name="ba"),
+        ToolUseStart(id="", name="bash"),
+        ToolUseArgsDelta(partial_json='{"command": "ls"}'),
+        MessageStop(stop_reason="tool_use"),
+    ).response()
+
+    assert len(response.content) == 1
+    assert response.content[0].name == "bash"
+    assert response.content[0].input == {"command": "ls"}
+
+
 def test_stop_reason_comes_from_the_stop_event() -> None:
     response = _collect(TextDelta(text="cut"), MessageStop(stop_reason="max_tokens")).response()
 
