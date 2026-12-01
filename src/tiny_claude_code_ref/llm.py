@@ -278,10 +278,24 @@ class StreamAccumulator:
             self.blocks.append(TextBlock(text=text))
 
     def _start_tool(self, tool_id: str, name: str) -> None:
-        if self._pending is not None and tool_id and self._pending["block"].id == tool_id:
+        pending = self._pending
+        if pending is not None and tool_id and pending["block"].id == tool_id:
             # Servers may repeat the start to deliver the rest of the name.
             if name:
-                self._pending["block"].name = name
+                pending["block"].name = name
+            return
+        if pending is not None and not (pending["block"].id or tool_id):
+            # No id on either side. A start that arrives after arguments have
+            # already been streamed is the next call; one that arrives before
+            # them only completes a split name.
+            if not pending["parts"]:
+                if name:
+                    pending["block"].name = name
+                return
+            self._close_tool()
+            block = ToolUseBlock(id="", name=name)
+            self.blocks.append(block)
+            self._pending = {"block": block, "parts": []}
             return
         self._close_tool()
         block = ToolUseBlock(id=tool_id, name=name)
