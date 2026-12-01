@@ -240,6 +240,17 @@ Try the REPL commands added in later chapters:
 /skill list
 ```
 
+Stream a one-shot task (ch21). The `--` separates `dev.py`'s own flags from the
+arguments it forwards to the CLI:
+
+```bash
+python scripts/dev.py run --ref -- --stream "summarize what this repository does"
+```
+
+Streamed turns are not retried, so `--stream` stays opt-in and the default path
+keeps ch07's backoff retries. Session files written from either path replay
+normally with `--resume`.
+
 ## Repository Layout
 
 ```text
