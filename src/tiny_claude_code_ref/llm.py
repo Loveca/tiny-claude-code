@@ -508,7 +508,12 @@ def _http_stream_transport(
         with urllib.request.urlopen(request, timeout=120) as response:
             for raw_line in response:
                 line = raw_line.decode("utf-8", errors="replace").strip()
+                if not line or line.startswith(":"):
+                    # Blank separators and comment/keep-alive lines.
+                    continue
                 if not line.startswith("data:"):
+                    # ``event:``, ``id:``, ``retry:`` and other SSE fields
+                    # carry nothing we need; strict servers send them.
                     continue
                 data = line[len("data:") :].strip()
                 if data == "[DONE]":
