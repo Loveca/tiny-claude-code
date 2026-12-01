@@ -47,3 +47,25 @@ def test_empty_response_is_never_reported_as_shown() -> None:
     printer("\n")
 
     assert not printer.shown_finally("")
+
+
+def test_only_the_tail_is_remembered() -> None:
+    printer = StreamPrinter()
+    printer("x" * printer.tail_limit)
+    printer("Hello")
+    printer("\n")
+
+    # The remembered window is bounded, so memory cannot grow with a long run.
+    assert len(printer.tail) <= printer.tail_limit
+    assert printer.shown_finally("Hello")
+
+
+def test_a_stale_answer_is_not_mistaken_for_the_current_one() -> None:
+    printer = StreamPrinter()
+    printer("the previous answer")
+    printer("\n")
+    printer("the current answer")
+    printer("\n")
+
+    assert not printer.shown_finally("the previous answer")
+    assert printer.shown_finally("the current answer")
