@@ -65,11 +65,14 @@ class StreamPrinter:
     final response was already shown instead of printing it a second time.
     """
 
+    #: How much recent output to remember when answering ``shown_finally``.
+    tail_limit = 4096
+
     def __init__(self) -> None:
         self.tail = ""
 
     def __call__(self, text: str) -> None:
-        self.tail = (self.tail + text)[-4096:]
+        self.tail = (self.tail + text)[-self.tail_limit :]
         print(text, end="", flush=True)
 
     def shown_finally(self, response: str) -> bool:
