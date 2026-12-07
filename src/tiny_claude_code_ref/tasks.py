@@ -1,4 +1,4 @@
-﻿"""Todo and task tracking for agent work."""
+"""Todo and task tracking for agent work."""
 
 from __future__ import annotations
 

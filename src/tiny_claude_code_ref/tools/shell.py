@@ -1,4 +1,4 @@
-﻿"""Shell command tool."""
+"""Shell command tool."""
 
 from __future__ import annotations
 

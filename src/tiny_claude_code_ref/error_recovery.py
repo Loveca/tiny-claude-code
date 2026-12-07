@@ -1,4 +1,4 @@
-﻿"""Retry and fallback handling for LLM calls."""
+"""Retry and fallback handling for LLM calls."""
 
 from __future__ import annotations
 

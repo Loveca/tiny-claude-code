@@ -1,4 +1,4 @@
-﻿"""Dynamic tool plugin loading."""
+"""Dynamic tool plugin loading."""
 
 from __future__ import annotations
 

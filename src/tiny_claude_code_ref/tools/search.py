@@ -1,4 +1,4 @@
-﻿"""File glob and text search tool."""
+"""File glob and text search tool."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-﻿"""File and directory read tool."""
+"""File and directory read tool."""
 
 from __future__ import annotations
 

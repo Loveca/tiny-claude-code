@@ -1,4 +1,4 @@
-﻿"""Base class for all tools."""
+"""Base class for all tools."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-﻿"""Permission checks for tool execution."""
+"""Permission checks for tool execution."""
 
 from __future__ import annotations
 

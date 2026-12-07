@@ -1,4 +1,4 @@
-﻿"""File write and edit tool."""
+"""File write and edit tool."""
 
 from __future__ import annotations
 

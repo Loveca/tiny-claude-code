@@ -1,4 +1,4 @@
-﻿"""Context budget management for conversation history."""
+"""Context budget management for conversation history."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-﻿"""Subagent support for isolated delegated work."""
+"""Subagent support for isolated delegated work."""
 
 from __future__ import annotations
 

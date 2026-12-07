@@ -1,4 +1,4 @@
-﻿"""Long-term project memory stored as Markdown notes."""
+"""Long-term project memory stored as Markdown notes."""
 
 from __future__ import annotations
 

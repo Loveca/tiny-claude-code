@@ -1,4 +1,4 @@
-﻿"""LLM-backed conversation compaction."""
+"""LLM-backed conversation compaction."""
 
 from __future__ import annotations
 

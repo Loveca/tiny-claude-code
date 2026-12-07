@@ -1,4 +1,4 @@
-﻿"""Tiny cron-style scheduler."""
+"""Tiny cron-style scheduler."""
 
 from __future__ import annotations
 

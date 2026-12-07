@@ -1,4 +1,4 @@
-﻿"""Background command execution."""
+"""Background command execution."""
 
 from __future__ import annotations
 

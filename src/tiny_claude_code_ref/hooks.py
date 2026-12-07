@@ -1,4 +1,4 @@
-﻿"""Hook event system for agent lifecycle extension points."""
+"""Hook event system for agent lifecycle extension points."""
 
 from __future__ import annotations
 

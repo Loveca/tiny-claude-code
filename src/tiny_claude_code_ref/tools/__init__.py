@@ -1,4 +1,4 @@
-﻿"""Tool registry and default tool set."""
+"""Tool registry and default tool set."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-﻿"""Skill loading from .tiny-claude-code/skills."""
+"""Skill loading from .tiny-claude-code/skills."""
 
 from __future__ import annotations
 
