@@ -79,6 +79,24 @@ class StreamPrinter:
         """True when ``response`` was the last thing this printer wrote."""
         return bool(response) and self.tail.endswith(response + "\n")
 
+    def rewind(self, text: str) -> None:
+        """Erase ``text`` that this printer already wrote.
+
+        ch22: called before a streamed turn is retried, so the retry's text
+        replaces the failed attempt instead of appearing below it. ANSI erase
+        sequences are used rather than counting columns, so wrapping is left to
+        the terminal; when stdout is a file these codes end up in the output.
+        """
+        if not text:
+            return
+        if len(text) <= len(self.tail):
+            self.tail = self.tail[: -len(text)]
+        else:
+            self.tail = ""
+        newlines = text.count("\n")
+        sys.stdout.write("\x1b[2K" + "\x1b[1A\x1b[2K" * newlines + "\r")
+        sys.stdout.flush()
+
 
 def _after_turn(stream: StreamPrinter | None, response: str) -> None:
     """Print what is left of a finished REPL turn.
@@ -180,15 +198,25 @@ def main(argv: list[str] | None = None) -> None:
         help="Print assistant text as it arrives (streamed turns are not retried)",
     )
     parser.add_argument(
+        "--stream-retry",
+        action="store_true",
+        help="With --stream, retry a transient failure and erase what was printed",
+    )
+    parser.add_argument(
         "task",
         nargs="*",
         help="Optional task to execute directly (non-interactive mode)",
     )
     args = parser.parse_args(argv)
+    if args.stream_retry and not args.stream:
+        parser.error("--stream-retry requires --stream")
 
     workspace = Path(args.workspace).resolve()
     client = create_client()
     stream = StreamPrinter() if args.stream else None
+    # A retry may only repeat a streamed turn when the printed text can be taken
+    # back, so the flag is what turns the capability on.
+    rewind = stream.rewind if (stream is not None and args.stream_retry) else None
     sessions = SessionManager(workspace)
     memory = MemoryManager(workspace)
     skills = SkillLoader(workspace)
@@ -260,6 +288,7 @@ def main(argv: list[str] | None = None) -> None:
             context_manager=context_manager,
             compact_manager=compact_manager,
             on_text=stream,
+            on_rewind=rewind,
         )
         sessions.save(session_id, messages, {"workspace": str(workspace)})
         _after_task(stream, response)
@@ -336,6 +365,7 @@ def main(argv: list[str] | None = None) -> None:
             context_manager=context_manager,
             compact_manager=compact_manager,
             on_text=stream,
+            on_rewind=rewind,
         )
         sessions.save(session_id, messages, {"workspace": str(workspace)})
         _after_turn(stream, response)
