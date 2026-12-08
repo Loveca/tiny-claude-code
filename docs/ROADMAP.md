@@ -37,8 +37,8 @@ tiny-claude-code/
 ├── src/
 │   ├── tiny_claude_code/           # 学生骨架代码
 │   │   ├── __init__.py
-│   │   ├── agent.py                # ch01: agent_loop / ch21: on_text 流式回调
-│   │   ├── cli.py                  # ch01: REPL 入口 / ch21: --stream
+│   │   ├── agent.py                # ch01: agent_loop / ch21: on_text 流式回调 / ch22: on_rewind
+│   │   ├── cli.py                  # ch01: REPL 入口 / ch21: --stream / ch22: --stream-retry
 │   │   ├── llm.py                  # ch01: Anthropic client 封装 / ch20: provider 适配层 / ch21: 流式事件与累加器
 │   │   ├── tools/
 │   │   │   ├── __init__.py         # ch04: ToolRegistry
@@ -53,7 +53,7 @@ tiny-claude-code/
 │   │   │   └── workflow.py         # ch19: WorkflowRun / Status / Approve
 │   │   ├── permissions.py          # ch05: 三层权限闸门
 │   │   ├── hooks.py                # ch06: Hook 事件系统
-│   │   ├── error_recovery.py       # ch07: 重试与降级
+│   │   ├── error_recovery.py       # ch07: 重试与降级 / ch22: 流式重试
 │   │   ├── context.py              # ch08: 上下文预算
 │   │   ├── compact.py              # ch09: /compact 压缩
 │   │   ├── session.py              # ch10: 会话持久化
@@ -570,9 +570,9 @@ tiny-claude-code/
 
 ---
 
-### 扩展章节（ch20-ch21）
+### 扩展章节（ch20-ch22）
 
-不属于 Part 1-6 的主线，放在最后：ch20 补可移植性，ch21 补响应体验。
+不属于 Part 1-6 的主线，放在最后：ch20 补可移植性，ch21 补响应体验，ch22 补流式的容错。
 
 ---
 
@@ -601,9 +601,25 @@ tiny-claude-code/
 - `cli.py`：`--stream` 开关；渲染器记得自己显示过什么，避免把最终回答打印两遍
 - `session.py`：保存时把 dataclass 块转成普通字典
 
-**边界**：流式的轮次不经过 `ErrorHandler`——已经打印了一半之后再重试会让文字重复出现，所以流式是显式开启的可选项。
+**边界**：流式的轮次默认不经过 `ErrorHandler`——已经打印了一半之后再重试会让文字重复出现，所以流式是显式开启的可选项。ch22 把这条链路补成可选能力。
 
 **验收**：`python scripts/dev.py run --ref -- --stream "..."` 能看到文字逐段出现；带工具调用的任务里，工具执行前的说明先流出、工具日志另起一行、最终回答只出现一次；流式产生的会话能用 `--resume` 读回
+
+---
+
+#### ch22: 流式重试
+
+**概念**：流式重试在原理上安全，因为工具执行发生在 `MessageStop` 之后——失败时模型只产出了文本和参数碎片，都不是副作用。所以只要能把屏幕上的文字收回，重发就等价于"这一轮从没开始过"。
+
+**学生实现**：
+- `error_recovery.py`：`RETRYABLE_STATUS`（429/500/502/503/504/529）与 `ErrorHandler.chat_stream()`；每次尝试新建累加器，失败时先判定可重试，再要求 UI 撤销已打印文本
+- `error_recovery.py`：`_retryable()` —— 有状态码查表，无状态码只认连接层的 `OpenAIError`，其余异常一律直抛
+- `agent.py`：`agent_loop` 的 `on_rewind`；只有它非空时才把流式交给 `ErrorHandler.chat_stream`
+- `cli.py`：`StreamPrinter.rewind()`（ANSI 清行）+ `--stream-retry`（缺 `--stream` 时 `parser.error`）
+
+**边界**：重试用尽时**不撤销**——已显示的是模型的真实输出，留着比清空后只丢一句异常更接近事实。默认路径（只有 `--stream`）与 ch21 完全一致。
+
+**验收**：`--stream --stream-retry` 下制造一次限流，能看到已打印文字被擦掉后重来、最终答案只出现一份；去掉 `--stream-retry` 再跑一次，文字留在屏幕上且异常抛出
 
 ---
 
