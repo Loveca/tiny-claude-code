@@ -76,7 +76,7 @@ agent_loop(..., on_text: Callable[[str], None] | None = None)
 
 ## 7. 明确不做的
 
-- **流式不接 `ErrorHandler`。** 已经打印了一半再重试会让文字重复。因此 `--stream` 是显式开关，默认路径继续享受 ch07 的退避重试。ROADMAP 已把"流式重试"列为独立的可选方向。
+- **流式不接 `ErrorHandler`。** 已经打印了一半再重试会让文字重复。因此 `--stream` 是显式开关，默认路径继续享受 ch07 的退避重试。ch22 把这条补成可选能力（`--stream-retry`），本章的默认行为不变。
 - **不做多模态 / 思考块流式。** `thinking_delta` 等事件当前被忽略（累加器只认 4 种），要支持得先扩事件词汇。
 - **不做增量工具执行。** 工具仍然等 `MessageStop` 之后按完整块执行。
 
