@@ -4,7 +4,7 @@
 
 Build a Claude Code-style coding agent in one week.
 
-`tiny-claude-code` is a 21-chapter Python AI coding agent tutorial for developers who want to understand how tools like Claude Code, Codex, Cursor, and other LLM coding assistants work under the hood: the agent loop, tool calling, shell commands, file access, permission checks, hooks, context compaction, memory, tasks, subagents, background jobs, plugins, provider portability, and streaming output.
+`tiny-claude-code` is a 22-chapter Python AI coding agent tutorial for developers who want to understand how tools like Claude Code, Codex, Cursor, and other LLM coding assistants work under the hood: the agent loop, tool calling, shell commands, file access, permission checks, hooks, context compaction, memory, tasks, subagents, background jobs, plugins, provider portability, and streaming output.
 
 [Quick Start](#quick-start) | [Curriculum](#curriculum) | [Roadmap](./docs/ROADMAP.md)
 
@@ -164,7 +164,11 @@ Assistant text can be printed as it arrives with the `--stream` flag built in ch
 python scripts/dev.py run --ref -- --stream "explain what this repository is"
 ```
 
-Streamed turns are not retried, so streaming is opt-in and the default path is unchanged.
+Streamed turns are not retried by default, so streaming stays opt-in and the default path is unchanged. ch22 adds `--stream-retry`, which repeats a transient failure after erasing the text that was already printed:
+
+```bash
+python scripts/dev.py run --ref -- --stream --stream-retry "explain what this repository is"
+```
 
 ## Curriculum
 
@@ -177,7 +181,7 @@ Streamed turns are not retried, so streaming is opt-in and the default path is u
 | Part 4 | ch11-ch13 | Todo system, subagents, background tasks, cron |
 | Part 5 | ch14-ch15 | Real project challenge, skills, plugins |
 | Part 6 | ch16-ch19 | Multi-agent teams, worktree isolation, goal loops, MCP tools, and a workflow runtime |
-| Extension | ch20-ch21 | OpenAI-compatible provider adapter, streaming output |
+| Extension | ch20-ch22 | OpenAI-compatible provider adapter, streaming output, stream retries |
 
 Released chapters:
 
@@ -202,6 +206,7 @@ Released chapters:
 - ch19: Workflow runtime with approval gates
 - ch20: OpenAI-compatible provider adapter
 - ch21: Streaming output with `--stream`
+- ch22: Stream retries with `--stream-retry`
 
 Chapter material lives in [chapters/src/](./chapters/src).
 
@@ -247,9 +252,10 @@ arguments it forwards to the CLI:
 python scripts/dev.py run --ref -- --stream "summarize what this repository does"
 ```
 
-Streamed turns are not retried, so `--stream` stays opt-in and the default path
-keeps ch07's backoff retries. Session files written from either path replay
-normally with `--resume`.
+Streamed turns are not retried by default, so `--stream` stays opt-in and the
+default path keeps ch07's backoff retries. Add `--stream-retry` (ch22) to retry
+transient failures, erasing what was printed first. Session files written from
+any of these paths replay normally with `--resume`.
 
 ## Repository Layout
 
@@ -294,6 +300,10 @@ The default client uses the Anthropic SDK and Anthropic Messages API shape. Comp
 ### Does it stream responses?
 
 Yes, with `--stream` (ch21). Assistant text is printed as each delta arrives instead of after the whole message is generated. Without the flag the agent waits for the complete response, exactly as in the earlier chapters.
+
+### What happens if a streamed answer fails halfway?
+
+By default the error is raised and the text already on screen stays there. With `--stream --stream-retry` (ch22) a transient failure — 429, 5xx, or a dropped connection — is retried after the printer erases what it wrote, so the answer never appears twice. Client errors such as 400 or 404 are never retried.
 
 ### Why not use LangChain or another agent framework?
 
