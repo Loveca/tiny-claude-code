@@ -159,7 +159,11 @@ OpenAI、DeepSeek、Ollama、vLLM 这类 chat completions 服务都不需要改 
 python scripts/dev.py run --ref -- --stream "用一句话说明这个仓库是做什么的"
 ```
 
-流式的轮次不做重试，所以它是一个可选开关，默认路径保持不变。
+流式的轮次默认不做重试，所以它是一个可选开关，默认路径保持不变。ch22 加了 `--stream-retry`：临时性失败会先擦掉已经打印的文字再重发。
+
+```bash
+python scripts/dev.py run --ref -- --stream --stream-retry "用一句话说明这个仓库是做什么的"
+```
 
 ## 课程路线
 
@@ -172,7 +176,7 @@ python scripts/dev.py run --ref -- --stream "用一句话说明这个仓库是�
 | Part 4 | ch11-ch13 | Todo 系统、subagent、后台任务、cron |
 | Part 5 | ch14-ch15 | 真实项目挑战、skills、plugins |
 | Part 6 | ch16-ch19 | 多 agent 团队、worktree 隔离、goal 循环、MCP 工具、workflow 运行时 |
-| 扩展 | ch20-ch21 | OpenAI 兼容适配层：换模型服务不改 harness；流式输出 |
+| 扩展 | ch20-ch22 | OpenAI 兼容适配层：换模型服务不改 harness；流式输出与流式重试 |
 
 已发布章节：
 
@@ -197,6 +201,7 @@ python scripts/dev.py run --ref -- --stream "用一句话说明这个仓库是�
 - ch19: Workflow runtime with approval gates
 - ch20: OpenAI 兼容适配层
 - ch21: 流式输出（`--stream`）
+- ch22: 流式重试（`--stream-retry`）
 
 章节材料在 [chapters/src/](./chapters/src)。
 
@@ -264,6 +269,10 @@ tiny-claude-code/
 ### 回答是流式输出的吗？
 
 加上 `--stream`（ch21）就是：助手文本每到一个增量就打印一段，而不是等整条消息生成完。不加这个开关时，agent 仍然等到完整响应再输出，和前面的章节完全一样。
+
+### 流式回答写到一半失败了会怎样？
+
+默认情况下异常照常抛出，已经显示的文字留在屏幕上。加上 `--stream --stream-retry`（ch22）之后，429、5xx 或连接中断这类临时性失败会重试：渲染器先把已经打印的文字擦掉再重发，所以答案不会出现两遍；400、404 这类请求本身的错误则从不重试。
 
 ### 为什么不用 LangChain 这类框架？
 
