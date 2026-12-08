@@ -4,6 +4,7 @@ ch01: Implement main() — read user input, call agent_loop, print response.
 ch09: you will add /compact command handling.
 ch10: you will add --resume flag and /memory command.
 ch21: you will add --stream, which prints assistant text as it arrives.
+ch22: you will add --stream-retry, which erases before retrying a streamed turn.
 """
 from __future__ import annotations
 import argparse
@@ -48,6 +49,9 @@ def main(argv: list[str] | None=None) -> None:
     ch21: add --stream — pass a callback as agent_loop's on_text that prints
           each text piece immediately, and skip the final print when the
           answer was already shown
+    ch22: add --stream-retry — only together with --stream (parser.error
+          otherwise); the same printer's rewind() becomes agent_loop's
+          on_rewind, which is what lets a failed streamed turn be retried
     """
     raise NotImplementedError('TODO: implement main')
 
