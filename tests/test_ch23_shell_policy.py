@@ -1,0 +1,130 @@
+"""ch23: the shell tool refuses policy violations before spawning a shell."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+from tiny_claude_code.shell_policy import ShellPolicy
+from tiny_claude_code.tools.shell import ShellTool
+
+
+def _tool(tmp_path: Path) -> ShellTool:
+    return ShellTool(workspace=tmp_path)
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "sudo apt-get install curl",
+        "shutdown -h now",
+        "mkfs.ext4 /dev/sdb1",
+        "systemctl restart nginx",
+    ],
+)
+def test_blocked_commands_never_run(tmp_path: Path, command: str) -> None:
+    result = _tool(tmp_path).execute(command)
+
+    assert result.startswith("Error: blocked by shell policy")
+    assert "exit_code" not in result
+
+
+@pytest.mark.parametrize(
+    "command",
+    ["rm -rf build", "ls && rm -rf build", "git push --force", "git reset --hard HEAD~3"],
+)
+def test_destructive_patterns_are_refused(tmp_path: Path, command: str) -> None:
+    result = _tool(tmp_path).execute(command)
+
+    assert "blocked by shell policy" in result
+
+
+@pytest.mark.parametrize("command", ["cat .env", "cat ~/.ssh/id_rsa", "cat .aws/credentials"])
+def test_secret_paths_are_refused(tmp_path: Path, command: str) -> None:
+    result = _tool(tmp_path).execute(command)
+
+    assert "looks like a secret" in result
+
+
+@pytest.mark.parametrize(
+    "command",
+    ["echo x > ../outside.txt", "echo x >> /etc/passwd", "ls 2> ../err.log"],
+)
+def test_redirects_outside_the_workspace_are_refused(tmp_path: Path, command: str) -> None:
+    result = _tool(tmp_path).execute(command)
+
+    assert "redirects outside the workspace" in result
+
+
+def test_redirects_inside_the_workspace_are_allowed(tmp_path: Path) -> None:
+    result = _tool(tmp_path).execute("echo hello > note.txt")
+
+    assert "exit_code: 0" in result
+    assert (tmp_path / "note.txt").read_text(encoding="utf-8").strip() == "hello"
+
+
+def test_dev_null_is_not_treated_as_an_escape(tmp_path: Path) -> None:
+    # The redirect is what the policy judges; the command itself is portable so
+    # the assertion does not depend on /dev/null existing on the host.
+    tool = _tool(tmp_path)
+
+    assert tool.validate_command("echo quiet > /dev/null") is None
+
+
+@pytest.mark.parametrize("command", ["echo $(whoami)", "echo `id`"])
+def test_command_substitution_is_refused(tmp_path: Path, command: str) -> None:
+    result = _tool(tmp_path).execute(command)
+
+    assert "command substitution" in result
+
+
+@pytest.mark.parametrize("command", ["cd .. && ls", "cd /tmp; ls", "ls && cd ../.. && pwd"])
+def test_cd_out_of_the_workspace_is_refused(tmp_path: Path, command: str) -> None:
+    result = _tool(tmp_path).execute(command)
+
+    assert "leaves the workspace" in result
+
+
+def test_cd_inside_the_workspace_is_allowed(tmp_path: Path) -> None:
+    (tmp_path / "pkg").mkdir()
+
+    tool = _tool(tmp_path)
+
+    assert tool.validate_command("cd pkg && echo ok") is None
+
+
+def test_ordinary_commands_still_work(tmp_path: Path) -> None:
+    result = _tool(tmp_path).execute("echo still-usable")
+
+    assert "exit_code: 0" in result
+    assert "still-usable" in result
+
+
+def test_python_inline_code_is_not_mistaken_for_substitution(tmp_path: Path) -> None:
+    result = _tool(tmp_path).execute('python -c "print(1 + 1)"')
+
+    assert "exit_code: 0" in result
+    assert "2" in result
+
+
+def test_custom_policy_can_be_injected(tmp_path: Path) -> None:
+    class EverythingIsFine(ShellPolicy):
+        def review(self, command: str, workspace: str | Path) -> str | None:
+            return None
+
+        def cd_target(self, command: str, workspace: str | Path) -> str | None:
+            return None
+
+    tool = ShellTool(workspace=tmp_path, policy=EverythingIsFine())
+
+    assert "exit_code" in tool.execute("rm -rf nothing-here")
+
+
+def test_policy_refusal_is_a_normal_tool_result(tmp_path: Path) -> None:
+    """The agent loop turns any string into a tool_result, so no exception."""
+
+    tool = _tool(tmp_path)
+
+    assert tool.validate_command("sudo ls") is not None
+    assert tool.validate_command("ls") is None
