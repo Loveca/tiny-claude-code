@@ -6,6 +6,7 @@ from pathlib import Path
 import subprocess
 from typing import Any
 
+from tiny_claude_code_ref.shell_policy import ShellPolicy
 from tiny_claude_code_ref.tools.base import Tool
 
 
@@ -13,9 +14,17 @@ class ShellTool(Tool):
     name = "bash"
     max_command_length = 2000
 
-    def __init__(self, workspace: str | Path | None = None, max_output_chars: int = 50000) -> None:
+    def __init__(
+        self,
+        workspace: str | Path | None = None,
+        max_output_chars: int = 50000,
+        policy: ShellPolicy | None = None,
+    ) -> None:
         self.workspace = Path(workspace or Path.cwd()).resolve()
         self.max_output_chars = max_output_chars
+        # ch23: every caller of this tool (main agent, subagents, teams,
+        # background jobs) gets the policy — the ch05 hook only covers the CLI.
+        self.policy = policy or ShellPolicy()
 
     @property
     def schema(self) -> dict[str, Any]:
@@ -41,6 +50,14 @@ class ShellTool(Tool):
             return "Error: command cannot be empty"
         if len(command) > self.max_command_length:
             return "Error: command is too long"
+        # ch23: the policy runs before anything reaches a shell. A refusal is
+        # returned as a tool result, so the model can adapt instead of crashing.
+        reason = self.policy.review(command, self.workspace)
+        if reason:
+            return f"Error: blocked by shell policy: {reason}"
+        escaped = self.policy.cd_target(command, self.workspace)
+        if escaped:
+            return f"Error: blocked by shell policy: 'cd {escaped}' leaves the workspace"
         return None
 
     def execute(self, command: str, timeout: int = 30) -> str:

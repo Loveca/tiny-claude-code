@@ -122,9 +122,12 @@ class ShellPolicy:
             words = segment.strip().split()
             if not words:
                 continue
-            first = words[0].rsplit("/", 1)[-1]
-            if first in self.blocked_commands:
-                return f"'{first}' is not allowed"
+            # ``/sbin/mkfs.ext4`` -> ``mkfs``: a path prefix and a version
+            # suffix are both noise when matching the command name.
+            first = words[0].rsplit("/", 1)[-1].rsplit("\\", 1)[-1]
+            base = first.split(".", 1)[0]
+            if first in self.blocked_commands or base in self.blocked_commands:
+                return f"'{base}' is not allowed"
         return None
 
     def _destructive(self, command: str) -> str | None:
