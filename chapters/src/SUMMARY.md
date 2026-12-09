@@ -25,3 +25,4 @@
 - [ch20: OpenAI 兼容适配层](./ch20-openai-provider.md)
 - [ch21: 流式输出](./ch21-streaming.md)
 - [ch22: 流式重试](./ch22-stream-retry.md)
+- [ch23: 更强的 bash 沙箱](./ch23-shell-sandbox.md)
