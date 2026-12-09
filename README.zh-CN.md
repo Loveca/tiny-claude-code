@@ -176,7 +176,7 @@ python scripts/dev.py run --ref -- --stream --stream-retry "用一句话说明�
 | Part 4 | ch11-ch13 | Todo 系统、subagent、后台任务、cron |
 | Part 5 | ch14-ch15 | 真实项目挑战、skills、plugins |
 | Part 6 | ch16-ch19 | 多 agent 团队、worktree 隔离、goal 循环、MCP 工具、workflow 运行时 |
-| 扩展 | ch20-ch22 | OpenAI 兼容适配层：换模型服务不改 harness；流式输出与流式重试 |
+| 扩展 | ch20-ch23 | OpenAI 兼容适配层：换模型服务不改 harness；流式输出与流式重试；shell 命令策略 |
 
 已发布章节：
 
@@ -202,6 +202,7 @@ python scripts/dev.py run --ref -- --stream --stream-retry "用一句话说明�
 - ch20: OpenAI 兼容适配层
 - ch21: 流式输出（`--stream`）
 - ch22: 流式重试（`--stream-retry`）
+- ch23: 对任何调用方生效的 shell 命令策略
 
 章节材料在 [chapters/src/](./chapters/src)。
 
@@ -273,6 +274,10 @@ tiny-claude-code/
 ### 流式回答写到一半失败了会怎样？
 
 默认情况下异常照常抛出，已经显示的文字留在屏幕上。加上 `--stream --stream-retry`（ch22）之后，429、5xx 或连接中断这类临时性失败会重试：渲染器先把已经打印的文字擦掉再重发，所以答案不会出现两遍；400、404 这类请求本身的错误则从不重试。
+
+### shell 工具能放心无人值守地跑吗？
+
+不能，项目也没这么宣称。ch23 加了一层命令策略，**任何调用方**（主 agent、子 agent、团队、后台任务）都会经过它：`sudo`、`mkfs` 这类命令，`rm -rf` 这类危险模式，`.env` 这类秘密路径，越界的重定向与 `cd`，以及命令替换，一律拒绝。拒绝以普通工具结果返回，模型能看到原因并改道。这是纵深防御，不是沙箱——真需要隔离请用容器。
 
 ### 为什么不用 LangChain 这类框架？
 
