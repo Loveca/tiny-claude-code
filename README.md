@@ -4,7 +4,7 @@
 
 Build a Claude Code-style coding agent in one week.
 
-`tiny-claude-code` is a 22-chapter Python AI coding agent tutorial for developers who want to understand how tools like Claude Code, Codex, Cursor, and other LLM coding assistants work under the hood: the agent loop, tool calling, shell commands, file access, permission checks, hooks, context compaction, memory, tasks, subagents, background jobs, plugins, provider portability, and streaming output.
+`tiny-claude-code` is a 23-chapter Python AI coding agent tutorial for developers who want to understand how tools like Claude Code, Codex, Cursor, and other LLM coding assistants work under the hood: the agent loop, tool calling, shell commands, file access, permission checks, hooks, context compaction, memory, tasks, subagents, background jobs, plugins, provider portability, streaming output, and a shell command policy.
 
 [Quick Start](#quick-start) | [Curriculum](#curriculum) | [Roadmap](./docs/ROADMAP.md)
 
@@ -181,7 +181,7 @@ python scripts/dev.py run --ref -- --stream --stream-retry "explain what this re
 | Part 4 | ch11-ch13 | Todo system, subagents, background tasks, cron |
 | Part 5 | ch14-ch15 | Real project challenge, skills, plugins |
 | Part 6 | ch16-ch19 | Multi-agent teams, worktree isolation, goal loops, MCP tools, and a workflow runtime |
-| Extension | ch20-ch22 | OpenAI-compatible provider adapter, streaming output, stream retries |
+| Extension | ch20-ch23 | OpenAI-compatible provider adapter, streaming output, stream retries, shell command policy |
 
 Released chapters:
 
@@ -207,6 +207,7 @@ Released chapters:
 - ch20: OpenAI-compatible provider adapter
 - ch21: Streaming output with `--stream`
 - ch22: Stream retries with `--stream-retry`
+- ch23: Shell command policy for every caller
 
 Chapter material lives in [chapters/src/](./chapters/src).
 
@@ -288,6 +289,10 @@ tiny-claude-code/
 ### Is this a Claude Code clone?
 
 It is not a production clone. It is a small educational implementation that rebuilds the core ideas behind a Claude Code-style coding agent: message loops, tool use, tool results, shell access, file tools, permissions, memory, subagents, and plugins.
+
+### Is the shell tool safe to run unattended?
+
+No, and it does not claim to be. ch23 adds a command policy that every caller goes through — blocked commands such as `sudo` or `mkfs`, destructive patterns such as `rm -rf`, secret paths such as `.env`, redirects and `cd` that leave the workspace, and command substitution. Refusals come back as ordinary tool results so the model can adapt. This is defence in depth, not a sandbox: use a container if you need real isolation.
 
 ### Do I need an Anthropic API key?
 
