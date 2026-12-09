@@ -2,10 +2,10 @@
 
 ## 当前状态（2026-11）
 
-- ch01-ch22 全部发布：教材在 `chapters/src/`，参考实现在 `src/tiny_claude_code_ref/`，学生骨架在 `src/tiny_claude_code/`
+- ch01-ch23 全部发布：教材在 `chapters/src/`，参考实现在 `src/tiny_claude_code_ref/`，学生骨架在 `src/tiny_claude_code/`
 - 骨架与参考实现物理分离；每章都有对应的 mock LLM 测试，不需要 API key
 - Part 6 全部完成：ch16 团队协作、ch17 goal loop、ch18 MCP 客户端、ch19 workflow runtime
-- 扩展章节：ch20 OpenAI 兼容适配层（`LLM_PROVIDER=openai`，换模型服务不改 harness）、ch21 流式输出（`--stream`，文本到达即打印）、ch22 流式重试（`--stream-retry`，撤销后重发）
+- 扩展章节：ch20 OpenAI 兼容适配层（`LLM_PROVIDER=openai`，换模型服务不改 harness）、ch21 流式输出（`--stream`，文本到达即打印）、ch22 流式重试（`--stream-retry`，撤销后重发）、ch23 shell 命令策略（所有调用路径都经过）
 - 五个 Part 与两个 Checkpoint 的节奏与下文大纲一致
 - `python scripts/dev.py check` 用于确认骨架里还剩哪些 TODO
 
@@ -15,10 +15,10 @@
 
 | 方向 | 动机 | 代价 |
 |------|------|------|
-| 更强的 bash 沙箱 | 当前只有命令黑名单，教学定位下够用但不防误操作 | 需要 allowlist / 容器级隔离，偏离「读懂实现」的主线 |
 | 真实 tokenizer | 当前按字符数 / 4 估算，长上下文下误差不小 | 引入 tiktoken 类依赖，收益主要在工程化而非教学 |
+| 容器级隔离 | ch23 是文本策略，`python evil.py` 里的内容看不见 | 需要 Docker/沙箱运行时，偏离「读懂实现」的主线 |
 
-MCP 客户端已在 ch18 发布，OpenAI 兼容适配层已在 ch20 发布，流式输出已在 ch21 发布，流式重试已在 ch22 发布，都不再作为可选项。
+MCP 客户端已在 ch18 发布，OpenAI 兼容适配层已在 ch20 发布，流式输出已在 ch21 发布，流式重试已在 ch22 发布，shell 命令策略已在 ch23 发布（文本层面的加固），都不再作为可选项。容器级隔离仍是明确的可选方向，因为它是 ch23 文本策略够不到的那一段。
 
 明确不做的方向：Web UI、多用户服务端、向量检索记忆。它们会把项目从「小型 agent 框架教材」推向应用开发，和当前定位冲突。
 
@@ -43,7 +43,7 @@ tiny-claude-code/
 │   │   ├── tools/
 │   │   │   ├── __init__.py         # ch04: ToolRegistry
 │   │   │   ├── base.py             # ch04: Tool 抽象基类
-│   │   │   ├── shell.py            # ch02: bash tool
+│   │   │   ├── shell.py            # ch02: bash tool / ch23: 先过命令策略
 │   │   │   ├── file_read.py        # ch03: read / list
 │   │   │   ├── file_write.py       # ch03: write / edit
 │   │   │   ├── search.py           # ch03: glob / grep
@@ -51,7 +51,8 @@ tiny-claude-code/
 │   │   │   ├── goal.py             # ch17: GoalDone / GoalCheckpoint
 │   │   │   ├── mcp.py              # ch18: MCP tool 适配器
 │   │   │   └── workflow.py         # ch19: WorkflowRun / Status / Approve
-│   │   ├── permissions.py          # ch05: 三层权限闸门
+│   │   ├── permissions.py          # ch05: 三层权限闸门 / ch23: 复用命令策略
+│   │   ├── shell_policy.py         # ch23: 命令策略（所有调用路径）
 │   │   ├── hooks.py                # ch06: Hook 事件系统
 │   │   ├── error_recovery.py       # ch07: 重试与降级 / ch22: 流式重试
 │   │   ├── context.py              # ch08: 上下文预算
@@ -570,7 +571,7 @@ tiny-claude-code/
 
 ---
 
-### 扩展章节（ch20-ch22）
+### 扩展章节（ch20-ch23）
 
 不属于 Part 1-6 的主线，放在最后：ch20 补可移植性，ch21 补响应体验，ch22 补流式的容错。
 
@@ -620,6 +621,21 @@ tiny-claude-code/
 **边界**：重试用尽时**不撤销**——已显示的是模型的真实输出，留着比清空后只丢一句异常更接近事实。默认路径（只有 `--stream`）与 ch21 完全一致。
 
 **验收**：`--stream --stream-retry` 下制造一次限流，能看到已打印文字被擦掉后重来、最终答案只出现一份；去掉 `--stream-retry` 再跑一次，文字留在屏幕上且异常抛出
+
+---
+
+#### ch23: 更强的 bash 沙箱
+
+**概念**：ch05 的权限钩子只挂在 CLI 路径上，子 agent、团队、后台任务拿到的 registry 会直接执行命令。本章在工具内部再加一层策略，**任何调用方都经过它**，且这一层永远不给"放行"选项。
+
+**学生实现**：
+- `shell_policy.py`：`ShellPolicy.review()` —— 命令黑名单（按管道段首个词匹配，去路径前缀与版本后缀）、危险模式、秘密路径、越界重定向、命令替换；`cd_target()` 判断越界切换目录
+- `tools/shell.py`：构造器接受 `policy`，`validate_command()` 先过策略再进 shell，拒绝返回普通字符串结果
+- `permissions.py`：复用同一份策略，命中时把原因拼进提问文案，两份清单不再漂移
+
+**边界**：这是文本策略，不是沙箱——`python evil.py` 里的内容看不见；`echo $(date)` 这类正常用法也会被拦，是有意的保守取舍。容器级隔离仍列为可选方向。
+
+**验收**：`ShellTool('.').execute('sudo ls')` 返回策略拒绝；诱导 agent「读 .env」时工具被拒、模型改道而不是任务失败；`python -m pytest` 这类正常命令照常执行
 
 ---
 
