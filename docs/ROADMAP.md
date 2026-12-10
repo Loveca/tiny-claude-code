@@ -2,10 +2,10 @@
 
 ## 当前状态（2026-11）
 
-- ch01-ch23 全部发布：教材在 `chapters/src/`，参考实现在 `src/tiny_claude_code_ref/`，学生骨架在 `src/tiny_claude_code/`
+- ch01-ch24 全部发布：教材在 `chapters/src/`，参考实现在 `src/tiny_claude_code_ref/`，学生骨架在 `src/tiny_claude_code/`
 - 骨架与参考实现物理分离；每章都有对应的 mock LLM 测试，不需要 API key
 - Part 6 全部完成：ch16 团队协作、ch17 goal loop、ch18 MCP 客户端、ch19 workflow runtime
-- 扩展章节：ch20 OpenAI 兼容适配层（`LLM_PROVIDER=openai`，换模型服务不改 harness）、ch21 流式输出（`--stream`，文本到达即打印）、ch22 流式重试（`--stream-retry`，撤销后重发）、ch23 shell 命令策略（所有调用路径都经过）
+- 扩展章节：ch20 OpenAI 兼容适配层（`LLM_PROVIDER=openai`，换模型服务不改 harness）、ch21 流式输出（`--stream`，文本到达即打印）、ch22 流式重试（`--stream-retry`，撤销后重发）、ch23 shell 命令策略（所有调用路径都经过）、ch24 可插拔 token 计数（`tiktoken` 可选）
 - 五个 Part 与两个 Checkpoint 的节奏与下文大纲一致
 - `python scripts/dev.py check` 用于确认骨架里还剩哪些 TODO
 
@@ -15,10 +15,9 @@
 
 | 方向 | 动机 | 代价 |
 |------|------|------|
-| 真实 tokenizer | 当前按字符数 / 4 估算，长上下文下误差不小 | 引入 tiktoken 类依赖，收益主要在工程化而非教学 |
 | 容器级隔离 | ch23 是文本策略，`python evil.py` 里的内容看不见 | 需要 Docker/沙箱运行时，偏离「读懂实现」的主线 |
 
-MCP 客户端已在 ch18 发布，OpenAI 兼容适配层已在 ch20 发布，流式输出已在 ch21 发布，流式重试已在 ch22 发布，shell 命令策略已在 ch23 发布（文本层面的加固），都不再作为可选项。容器级隔离仍是明确的可选方向，因为它是 ch23 文本策略够不到的那一段。
+MCP 客户端已在 ch18 发布，OpenAI 兼容适配层已在 ch20 发布，流式输出已在 ch21 发布，流式重试已在 ch22 发布，shell 命令策略已在 ch23 发布，可插拔 token 计数已在 ch24 发布，都不再作为可选项。容器级隔离仍是明确的可选方向，因为它是 ch23 文本策略够不到的那一段。
 
 明确不做的方向：Web UI、多用户服务端、向量检索记忆。它们会把项目从「小型 agent 框架教材」推向应用开发，和当前定位冲突。
 
@@ -55,7 +54,8 @@ tiny-claude-code/
 │   │   ├── shell_policy.py         # ch23: 命令策略（所有调用路径）
 │   │   ├── hooks.py                # ch06: Hook 事件系统
 │   │   ├── error_recovery.py       # ch07: 重试与降级 / ch22: 流式重试
-│   │   ├── context.py              # ch08: 上下文预算
+│   │   ├── context.py              # ch08: 上下文预算 / ch24: 可插拔计数器
+│   │   ├── tokenizer.py            # ch24: HeuristicCounter / TiktokenCounter
 │   │   ├── compact.py              # ch09: /compact 压缩
 │   │   ├── session.py              # ch10: 会话持久化
 │   │   ├── memory.py               # ch10: 长期记忆
@@ -571,7 +571,7 @@ tiny-claude-code/
 
 ---
 
-### 扩展章节（ch20-ch23）
+### 扩展章节（ch20-ch24）
 
 不属于 Part 1-6 的主线，放在最后：ch20 补可移植性，ch21 补响应体验，ch22 补流式的容错。
 
@@ -636,6 +636,21 @@ tiny-claude-code/
 **边界**：这是文本策略，不是沙箱——`python evil.py` 里的内容看不见；`echo $(date)` 这类正常用法也会被拦，是有意的保守取舍。容器级隔离仍列为可选方向。
 
 **验收**：`ShellTool('.').execute('sudo ls')` 返回策略拒绝；诱导 agent「读 .env」时工具被拒、模型改道而不是任务失败；`python -m pytest` 这类正常命令照常执行
+
+---
+
+#### ch24: 真实 tokenizer
+
+**概念**：ch08 用"四字符一 token"估算，对英文散文几乎准确，对中文低估约 4.5 倍、对代码与 JSON 低估 1.6–1.8 倍——而后者正是 agent 上下文增长最快的部分。本章把计数器抽成可插拔接口，默认行为不变，装了 `tiktoken` 可一键切换。
+
+**学生实现**：
+- `tokenizer.py`：`TokenCounter` 基类（`count` + `count_messages`，批量方法决定"至少一个 token"的下限放在总和还是每一条）、`HeuristicCounter`、`TiktokenCounter`、`create_token_counter()`
+- `tokenizer.py`：`TiktokenCounter` 在 `__init__` 里才 `import tiktoken`，缺失时抛 `TokenizerUnavailable` 并给出安装提示；工厂对拼错的名字抛 `ValueError`，不静默回落
+- `context.py`：`ContextManager(..., counter=None)`，`estimate_tokens` 改为委托 `counter.count_messages`，压缩逻辑一行不改
+
+**边界**：换计数器只让估算更准，不会扩大模型窗口；`max_tool_chars` 这类阈值仍是字符数。块展开沿用 ch08 的 `_content_to_text`（会把 `type` 字段也算进去），本章不动它。
+
+**验收**：`python -c "..."` 对比中文句子的两种计数（4 vs 18）；`TINY_CLAUDE_CODE_TOKENIZER=tiktoken python scripts/dev.py run --ref` 下 `/compact` 前后读数变化更贴近直觉；不设环境变量时读数与 ch08 完全一致
 
 ---
 
