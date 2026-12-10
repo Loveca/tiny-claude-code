@@ -4,7 +4,7 @@
 
 Build a Claude Code-style coding agent in one week.
 
-`tiny-claude-code` is a 23-chapter Python AI coding agent tutorial for developers who want to understand how tools like Claude Code, Codex, Cursor, and other LLM coding assistants work under the hood: the agent loop, tool calling, shell commands, file access, permission checks, hooks, context compaction, memory, tasks, subagents, background jobs, plugins, provider portability, streaming output, and a shell command policy.
+`tiny-claude-code` is a 24-chapter Python AI coding agent tutorial for developers who want to understand how tools like Claude Code, Codex, Cursor, and other LLM coding assistants work under the hood: the agent loop, tool calling, shell commands, file access, permission checks, hooks, context compaction, memory, tasks, subagents, background jobs, plugins, provider portability, streaming output, a shell command policy, and pluggable token counting.
 
 [Quick Start](#quick-start) | [Curriculum](#curriculum) | [Roadmap](./docs/ROADMAP.md)
 
@@ -181,7 +181,7 @@ python scripts/dev.py run --ref -- --stream --stream-retry "explain what this re
 | Part 4 | ch11-ch13 | Todo system, subagents, background tasks, cron |
 | Part 5 | ch14-ch15 | Real project challenge, skills, plugins |
 | Part 6 | ch16-ch19 | Multi-agent teams, worktree isolation, goal loops, MCP tools, and a workflow runtime |
-| Extension | ch20-ch23 | OpenAI-compatible provider adapter, streaming output, stream retries, shell command policy |
+| Extension | ch20-ch24 | OpenAI-compatible provider adapter, streaming output, stream retries, shell command policy, real tokenizer |
 
 Released chapters:
 
@@ -208,6 +208,7 @@ Released chapters:
 - ch21: Streaming output with `--stream`
 - ch22: Stream retries with `--stream-retry`
 - ch23: Shell command policy for every caller
+- ch24: Pluggable token counting (optional `tiktoken`)
 
 Chapter material lives in [chapters/src/](./chapters/src).
 
