@@ -176,7 +176,7 @@ python scripts/dev.py run --ref -- --stream --stream-retry "用一句话说明�
 | Part 4 | ch11-ch13 | Todo 系统、subagent、后台任务、cron |
 | Part 5 | ch14-ch15 | 真实项目挑战、skills、plugins |
 | Part 6 | ch16-ch19 | 多 agent 团队、worktree 隔离、goal 循环、MCP 工具、workflow 运行时 |
-| 扩展 | ch20-ch23 | OpenAI 兼容适配层：换模型服务不改 harness；流式输出与流式重试；shell 命令策略 |
+| 扩展 | ch20-ch24 | OpenAI 兼容适配层：换模型服务不改 harness；流式输出与流式重试；shell 命令策略；真实 tokenizer |
 
 已发布章节：
 
@@ -203,6 +203,7 @@ python scripts/dev.py run --ref -- --stream --stream-retry "用一句话说明�
 - ch21: 流式输出（`--stream`）
 - ch22: 流式重试（`--stream-retry`）
 - ch23: 对任何调用方生效的 shell 命令策略
+- ch24: 可插拔的 token 计数（可选 `tiktoken`）
 
 章节材料在 [chapters/src/](./chapters/src)。
 
