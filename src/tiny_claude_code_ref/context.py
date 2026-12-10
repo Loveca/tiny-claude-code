@@ -5,6 +5,8 @@ from __future__ import annotations
 from copy import deepcopy
 from typing import Any
 
+from tiny_claude_code_ref.tokenizer import TokenCounter, create_token_counter
+
 
 class ContextManager:
     """Estimate and shrink messages before they overflow the model window."""
@@ -16,19 +18,22 @@ class ContextManager:
         max_tool_chars: int = 4000,
         keep_head: int = 2,
         keep_tail: int = 8,
+        counter: TokenCounter | None = None,
     ) -> None:
         self.max_tokens = max_tokens
         self.target_tokens = target_tokens or int(max_tokens * 0.8)
         self.max_tool_chars = max_tool_chars
         self.keep_head = keep_head
         self.keep_tail = keep_tail
+        # ch24: the default counter reproduces the ch08 "characters / 4"
+        # estimate exactly; a real tokenizer can be injected (or selected with
+        # TINY_CLAUDE_CODE_TOKENIZER) without touching the compaction logic.
+        self.counter = counter or create_token_counter()
 
     def estimate_tokens(self, messages: list[dict[str, Any]]) -> int:
-        """Approximate token count as one token per four characters."""
-        chars = sum(
-            len(self._content_to_text(message.get("content"))) for message in messages
-        )
-        return max(1, chars // 4) if chars else 0
+        """Approximate the token count of a conversation."""
+        texts = [self._content_to_text(message.get("content")) for message in messages]
+        return self.counter.count_messages(texts)
 
     def trim_tool_output(
         self, messages: list[dict[str, Any]], max_chars: int | None = None
