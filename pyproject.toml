@@ -4,9 +4,24 @@ build-backend = "setuptools.backends._legacy:_Backend"
 
 [project]
 name = "tiny-claude-code"
-version = "0.1.0"
+version = "1.0.0"
 description = "Build your own coding agent — a hands-on tutorial project"
+readme = "README.md"
 requires-python = ">=3.10"
+license = { text = "MIT" }
+keywords = ["agent", "llm", "tutorial", "claude", "coding-agent", "mcp"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Education",
+    "Topic :: Software Development :: Libraries :: Application Frameworks",
+]
 dependencies = [
     "anthropic>=0.25.0",
     "python-dotenv>=1.0.0",
@@ -17,6 +32,15 @@ dependencies = [
 dev = [
     "pytest>=7.0",
 ]
+# ch24: a real tokenizer is optional; the heuristic counter is the default.
+tokenizer = [
+    "tiktoken>=0.5.0",
+]
+
+[project.urls]
+Repository = "https://github.com/Loveca/tiny-claude-code"
+Changelog = "https://github.com/Loveca/tiny-claude-code/blob/master/docs/CHANGELOG.md"
+Roadmap = "https://github.com/Loveca/tiny-claude-code/blob/master/docs/ROADMAP.md"
 
 [project.scripts]
 tiny-claude-code = "tiny_claude_code.cli:main"
