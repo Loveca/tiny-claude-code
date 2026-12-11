@@ -2,11 +2,14 @@
 
 [English](./README.md) | [中文](./README.zh-CN.md)
 
+[![tests](https://github.com/Loveca/tiny-claude-code/actions/workflows/tests.yml/badge.svg)](https://github.com/Loveca/tiny-claude-code/actions/workflows/tests.yml)
+[![version](https://img.shields.io/badge/version-1.0.0-blue)](./docs/CHANGELOG.md)
+
 Build a Claude Code-style coding agent in one week.
 
 `tiny-claude-code` is a 24-chapter Python AI coding agent tutorial for developers who want to understand how tools like Claude Code, Codex, Cursor, and other LLM coding assistants work under the hood: the agent loop, tool calling, shell commands, file access, permission checks, hooks, context compaction, memory, tasks, subagents, background jobs, plugins, provider portability, streaming output, a shell command policy, and pluggable token counting.
 
-[Quick Start](#quick-start) | [Curriculum](#curriculum) | [Roadmap](./docs/ROADMAP.md)
+[Quick Start](#quick-start) | [Curriculum](#curriculum) | [Changelog](./docs/CHANGELOG.md) | [Roadmap](./docs/ROADMAP.md)
 
 ![tiny-claude-code terminal demo](./docs/assets/demo.gif)
 
@@ -282,8 +285,10 @@ tiny-claude-code/
 - `python -m pytest` runs the released `tests/` suite by default.
 - The student package intentionally contains TODO stubs.
 - Mock LLM tests do not require an API key.
+- The HTTP paths are covered offline too: `conftest.FakeProvider` starts a real chat-completions server on localhost, so streaming, SSE parsing and socket errors are exercised without network access.
 - `examples/simple-bug/`, `examples/buggy-python-project/`, and `examples/tiny-web-app/` are designed as agent practice projects.
 - Runtime session and memory files are stored under `.tiny-claude-code/`.
+- Optional extras: `pip install -e ".[tokenizer]"` adds `tiktoken` for real token counting (ch24).
 
 ## FAQ
 
