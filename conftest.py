@@ -4,9 +4,12 @@ from __future__ import annotations
 
 import importlib
 import importlib.util
+import json
 import os
 import sys
+import threading
 from dataclasses import dataclass, field
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from typing import Any
 
@@ -160,3 +163,121 @@ class MockLLMClient:
 @pytest.fixture
 def mock_client() -> MockLLMClient:
     return MockLLMClient()
+
+
+class FakeProvider:
+    """A tiny chat-completions server so the HTTP paths are tested for real.
+
+    ch20/ch21 exercise the wire format, but until now only through injected
+    transports: the actual ``urllib`` request, the SSE line reader, and the
+    socket-level error handling were never executed. Each scripted turn is one
+    request:
+
+    - a ``dict`` → JSON reply (non-streaming call)
+    - a ``list`` of dicts → ``data:`` lines (streaming call)
+    - ``("error", 429)`` → HTTP error with that status
+    """
+
+    def __init__(self, *turns: Any) -> None:
+        if not turns:
+            raise ValueError("FakeProvider needs at least one turn")
+        self.turns = list(turns)
+        self.requests: list[dict[str, Any]] = []
+        self._index = 0
+        self._server: HTTPServer | None = None
+        self._thread: threading.Thread | None = None
+
+    @property
+    def base_url(self) -> str:
+        assert self._server is not None, "provider is not running"
+        host, port = self._server.server_address[:2]
+        return f"http://{host}:{port}/v1"
+
+    def __enter__(self) -> "FakeProvider":
+        provider = self
+
+        class Handler(BaseHTTPRequestHandler):
+            protocol_version = "HTTP/1.0"
+
+            def log_message(self, *args: Any) -> None:  # keep test output clean
+                return
+
+            def do_POST(self) -> None:
+                length = int(self.headers.get("Content-Length") or 0)
+                raw = self.rfile.read(length) if length else b"{}"
+                payload = json.loads(raw.decode("utf-8") or "{}")
+                provider.requests.append(
+                    {
+                        "path": self.path,
+                        "headers": dict(self.headers.items()),
+                        "payload": payload,
+                    }
+                )
+                turn = provider._next_turn()
+                if isinstance(turn, tuple) and turn[0] == "error":
+                    body = b'{"error": "scripted failure"}'
+                    self.send_response(turn[1])
+                    self.send_header("Content-Type", "application/json")
+                    self.send_header("Content-Length", str(len(body)))
+                    self.send_header("Retry-After", "1")
+                    self.end_headers()
+                    self.wfile.write(body)
+                    return
+                if payload.get("stream"):
+                    self.send_response(200)
+                    self.send_header("Content-Type", "text/event-stream")
+                    self.end_headers()
+                    for chunk in turn:
+                        line = f"data: {json.dumps(chunk)}\n\n".encode("utf-8")
+                        self.wfile.write(line)
+                        self.wfile.flush()
+                    self.wfile.write(b"data: [DONE]\n\n")
+                    self.wfile.flush()
+                    return
+                body = json.dumps(turn).encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+        self._server = HTTPServer(("127.0.0.1", 0), Handler)
+        # A short poll interval keeps shutdown() from costing half a second per
+        # server, which matters when a test file starts a dozen of them.
+        self._thread = threading.Thread(
+            target=lambda: self._server.serve_forever(poll_interval=0.01),
+            daemon=True,
+        )
+        self._thread.start()
+        return self
+
+    def __exit__(self, *exc_info: Any) -> None:
+        if self._server is not None:
+            self._server.shutdown()
+            self._server.server_close()
+            self._server = None
+        if self._thread is not None:
+            self._thread.join(timeout=5)
+            self._thread = None
+
+    def _next_turn(self) -> Any:
+        turn = self.turns[min(self._index, len(self.turns) - 1)]
+        self._index += 1
+        return turn
+
+
+@pytest.fixture
+def fake_provider():
+    """Factory fixture: ``fake_provider(turn, ...)`` starts a fake server."""
+
+    started: list[FakeProvider] = []
+
+    def _start(*turns: Any) -> FakeProvider:
+        provider = FakeProvider(*turns).__enter__()
+        started.append(provider)
+        return provider
+
+    yield _start
+
+    for provider in started:
+        provider.__exit__(None, None, None)
