@@ -1,5 +1,11 @@
 # tiny-claude-code 课程大纲 v2
 
+## 1.0 已达（2026-12-11）
+
+- 版本 `1.0.0`（`pyproject.toml` + `__version__`），更新日志见 `docs/CHANGELOG.md`
+- 测试 **427 个全绿**，CI 跑 Python 3.10 / 3.12
+- HTTP 路径也进了测试：`conftest.FakeProvider` 起一个真实的本地 chat completions 服务，流式、SSE 解析、socket 错误都不再只靠注入 transport
+
 ## 当前状态（2026-11）
 
 - ch01-ch24 全部发布：教材在 `chapters/src/`，参考实现在 `src/tiny_claude_code_ref/`，学生骨架在 `src/tiny_claude_code/`
