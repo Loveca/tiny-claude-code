@@ -1,0 +1,83 @@
+# Changelog
+
+All notable changes to this project are recorded here. The tutorial ships one
+chapter per feature, so the version history follows the chapter order.
+
+## [1.0.0] — 2026-12-11
+
+Twenty-four chapters, a reference implementation, a student skeleton, and a
+test suite that runs without an API key.
+
+### Chapters
+
+**Part 1 — the loop**
+
+- ch01: agent loop and CLI
+- ch02: shell tool
+- ch03: file read / write / search tools
+- ch04: tool registry
+- Checkpoint 1: fix a real bug with the agent
+
+**Part 2 — safety and recovery**
+
+- ch05: permission system
+- ch06: hook system
+- ch07: LLM error recovery
+- ch08: context budget
+- ch09: `/compact`
+- ch10: session and memory
+- Checkpoint 2: long conversations and session resume
+
+**Part 3 — scale**
+
+- ch11: todo and task system
+- ch12: subagents
+- ch13: background tasks and cron
+- ch14: real project challenge
+- ch15: skills and plugins
+- ch16: multi-agent teams and worktree isolation
+- ch17: goal loop
+- ch18: MCP client
+- ch19: workflow runtime with approval gates
+
+**Extension chapters**
+
+- ch20: OpenAI-compatible provider adapter (`LLM_PROVIDER=openai`)
+- ch21: streaming output (`--stream`)
+- ch22: stream retries with output rollback (`--stream-retry`)
+- ch23: shell command policy for every caller
+- ch24: pluggable token counting (optional `tiktoken`)
+
+### Added
+
+- `docs/design/` notes for the extension chapters: `ch20-openai-adapter`,
+  `ch21-streaming`, `ch22-stream-retry`, `ch23-shell-sandbox`.
+- An offline fake provider (`conftest.FakeProvider`) so the HTTP paths — real
+  `urllib` requests, SSE line reading, socket errors — are covered in tests
+  without network access.
+- CI runs the suite on Python 3.10 and 3.12.
+
+### Fixed
+
+- Session files could not be written when assistant content held dataclass
+  blocks from the ch20 adapter or the ch21 accumulator (`TypeError: Object of
+  type TextBlock is not JSON serializable`). `SessionManager.save` now converts
+  dataclasses to plain dictionaries.
+- `StreamAccumulator` merged parallel tool calls that arrived without ids into a
+  single block; a start arriving after arguments are already streamed is now
+  treated as the next call.
+- The SSE reader dropped lines it did not understand (blank separators,
+  `event:`/`id:`/`retry:` fields, comments) instead of choking on them.
+- Nineteen reference sources carried a UTF-8 byte order mark, which broke
+  `ast`-based tooling.
+
+### Testing
+
+- 423 tests, all offline; no API key is needed to run them.
+- `python scripts/dev.py test --all --ref` runs everything against the
+  reference implementation.
+
+## [0.1.0]
+
+Initial repository scaffold: package layout, `scripts/dev.py`, chapter skeleton.
+Superseded by 1.0.0 — the version number was never released.
