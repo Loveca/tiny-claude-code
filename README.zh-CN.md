@@ -2,11 +2,14 @@
 
 [English](./README.md) | [中文](./README.zh-CN.md)
 
+[![tests](https://github.com/Loveca/tiny-claude-code/actions/workflows/tests.yml/badge.svg)](https://github.com/Loveca/tiny-claude-code/actions/workflows/tests.yml)
+[![version](https://img.shields.io/badge/version-1.0.0-blue)](./docs/CHANGELOG.md)
+
 用一周时间，从零实现一个 Claude Code 风格的 Coding Agent。
 
-`tiny-claude-code` 是一个面向开发者的 Python AI Coding Agent 教程。它会带你拆开 Claude Code、Codex、Cursor 这类 LLM 编程助手背后的核心机制：agent loop、tool calling、shell 工具、文件读写、权限控制、hooks、上下文压缩、记忆、任务系统、subagent、后台任务、插件扩展、多模型接入和流式输出。
+`tiny-claude-code` 是一个面向开发者的 Python AI Coding Agent 教程。它会带你拆开 Claude Code、Codex、Cursor 这类 LLM 编程助手背后的核心机制：agent loop、tool calling、shell 工具、文件读写、权限控制、hooks、上下文压缩、记忆、任务系统、subagent、后台任务、插件扩展、多模型接入、流式输出、shell 命令策略和可插拔 token 计数。
 
-[快速开始](#快速开始) | [课程路线](#课程路线) | [路线图](./docs/ROADMAP.md)
+[快速开始](#快速开始) | [课程路线](#课程路线) | [更新日志](./docs/CHANGELOG.md) | [路线图](./docs/ROADMAP.md)
 
 ![tiny-claude-code terminal demo](./docs/assets/demo.gif)
 
