@@ -322,4 +322,4 @@ The goal is to learn the mechanics directly. This repository keeps the implement
 
 ## License
 
-MIT
+[MIT](./LICENSE)
