@@ -33,3 +33,29 @@ def test_the_changelog_documents_the_current_version() -> None:
 @pytest.mark.parametrize("attribute", ["__version__"])
 def test_version_looks_like_semver(attribute: str) -> None:
     assert re.fullmatch(r"\d+\.\d+\.\d+", getattr(tiny_claude_code, attribute))
+
+
+def test_the_license_file_exists() -> None:
+    license_file = Path(__file__).resolve().parent.parent / "LICENSE"
+
+    assert license_file.exists()
+    assert "MIT License" in license_file.read_text(encoding="utf-8")
+
+
+def test_pyproject_points_at_the_license_file() -> None:
+    text = (Path(__file__).resolve().parent.parent / "pyproject.toml").read_text(
+        encoding="utf-8"
+    )
+
+    assert re.search(r'^license\s*=\s*"MIT"', text, re.MULTILINE)
+    assert "license-files" in text
+
+
+def test_no_license_classifier_disagrees_with_the_expression() -> None:
+    # PEP 639: a license expression supersedes the old classifiers; having both
+    # makes setuptools refuse to build.
+    text = (Path(__file__).resolve().parent.parent / "pyproject.toml").read_text(
+        encoding="utf-8"
+    )
+
+    assert "License ::" not in text
