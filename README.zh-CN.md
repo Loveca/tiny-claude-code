@@ -289,4 +289,4 @@ tiny-claude-code/
 
 ## License
 
-MIT
+[MIT](./LICENSE)
