@@ -71,6 +71,7 @@ class ShellTool(Tool):
                 capture_output=True,
                 cwd=self.workspace,
                 text=True,
+                errors="replace",
                 timeout=timeout,
             )
         except subprocess.TimeoutExpired:
