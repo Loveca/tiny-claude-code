@@ -23,6 +23,18 @@ TESTS_DIR = os.path.join(PROJECT_ROOT, "tests")
 SRC_DIR = os.path.join(PROJECT_ROOT, "src")
 
 
+def _run(command, env=None):
+    """Run a child process and exit with the same status.
+
+    subprocess.run without checking the return code turns a failing test run
+    into a successful command — CI would stay green while tests are red.
+    """
+    result = subprocess.run(command, cwd=PROJECT_ROOT, env=env)
+    if result.returncode != 0:
+        sys.exit(result.returncode)
+    return result
+
+
 def cmd_test(args):
     """Run tests for a specific chapter or all chapters."""
     env = os.environ.copy()
@@ -34,16 +46,15 @@ def cmd_test(args):
         for f in os.listdir(TESTS_ALL_DIR):
             if f.startswith("test_") and f.endswith(".py"):
                 shutil.copy2(os.path.join(TESTS_ALL_DIR, f), os.path.join(TESTS_DIR, f))
-        subprocess.run(
+        _run(
             [sys.executable, "-m", "pytest", TESTS_DIR, "-v"],
-            cwd=PROJECT_ROOT,
             env=env,
         )
         return
 
     if not args.ch:
         print("Specify --ch N or --all")
-        return
+        sys.exit(1)
 
     ch_num = int(args.ch)
     pattern = f"test_ch{ch_num:02d}*.py"
@@ -61,9 +72,8 @@ def cmd_test(args):
         dst_paths.append(dst_path)
 
     # Run pytest
-    subprocess.run(
+    _run(
         [sys.executable, "-m", "pytest", *dst_paths, "-v"],
-        cwd=PROJECT_ROOT,
         env=env,
     )
 
@@ -82,9 +92,8 @@ def cmd_run(args):
     if agent_args and agent_args[0] == "--":
         agent_args = agent_args[1:]
 
-    subprocess.run(
+    _run(
         [sys.executable, module_path, *agent_args],
-        cwd=PROJECT_ROOT,
         env=env,
     )
 
