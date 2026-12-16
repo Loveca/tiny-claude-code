@@ -59,3 +59,15 @@ def test_no_license_classifier_disagrees_with_the_expression() -> None:
     )
 
     assert "License ::" not in text
+
+
+def test_build_requires_setuptools_with_pep639_support() -> None:
+    # PEP 639 license metadata is rejected by older setuptools at build time.
+    text = (Path(__file__).resolve().parent.parent / "pyproject.toml").read_text(
+        encoding="utf-8"
+    )
+
+    match = re.search(r'setuptools>=([0-9.]+)', text)
+
+    assert match, "pyproject.toml should pin a minimum setuptools version"
+    assert int(match.group(1).split(".")[0]) >= 77
