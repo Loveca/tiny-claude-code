@@ -3,6 +3,21 @@
 All notable changes to this project are recorded here. The tutorial ships one
 chapter per feature, so the version history follows the chapter order.
 
+## [Unreleased]
+
+### Fixed
+
+- `scripts/dev.py test` and `scripts/dev.py run` now exit with the child
+  process's status. A failing test run used to exit 0, so CI could stay green
+  while the tests were red; a direct CLI run also lost the agent's exit code.
+- `ShellTool` decodes command output with `errors="replace"`. Output that is
+  not valid in the local code page no longer makes the reader thread raise
+  `UnicodeDecodeError` and silently drop stdout (which turned into
+  "exit_code: 0 / (no output)" for a command that did print something).
+- `pyproject.toml` now requires `setuptools>=77.0`; PEP 639 license metadata
+  (`license = "MIT"`, `license-files`) is rejected by older setuptools at build
+  time.
+
 ## [1.0.0] — 2026-12-11
 
 Twenty-four chapters, a reference implementation, a student skeleton, and a
