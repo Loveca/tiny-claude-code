@@ -81,3 +81,18 @@ def test_shell_keeps_stderr_when_output_is_truncated() -> None:
 
     assert "[truncated" in result
     assert "boom" in result
+
+
+def test_shell_replaces_bytes_it_cannot_decode(tmp_path) -> None:
+    # A command that writes invalid bytes used to make the reader thread raise
+    # UnicodeDecodeError, leaving stdout as None: the tool then reported a
+    # successful run with no output at all.
+    (tmp_path / "bad.py").write_text(
+        "import sys\nsys.stdout.buffer.write(b'\\xff\\xfeok')\n", encoding="utf-8"
+    )
+    tool = ShellTool(workspace=tmp_path)
+
+    result = tool.execute("python bad.py")
+
+    assert "exit_code: 0" in result
+    assert "ok" in result
