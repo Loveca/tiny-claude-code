@@ -224,6 +224,12 @@ python scripts/dev.py test --ch 03
 python scripts/dev.py check
 ```
 
+对参考源码跑静态检查（只用标准库，不引入新依赖）：
+
+```bash
+python scripts/dev.py lint
+```
+
 对照参考实现：
 
 ```bash
