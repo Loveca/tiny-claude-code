@@ -5,8 +5,19 @@ chapter per feature, so the version history follows the chapter order.
 
 ## [Unreleased]
 
+### Added
+
+- `scripts/lint.py` plus `python scripts/dev.py lint`: a standard-library-only
+  static check (unused imports, mutable default arguments, syntax errors) so the
+  repository has a lint gate without adding a dependency. CI runs it before the
+  test suite. The student skeleton is excluded on purpose — its imports exist
+  for the TODO implementations.
+- `tests/test_dev_lint.py` covers the checker.
+
 ### Fixed
 
+- `src/tiny_claude_code_ref/subagent.py` imported `pathlib.Path` without using
+  it — the first finding of the new lint gate.
 - `scripts/dev.py test` and `scripts/dev.py run` now exit with the child
   process's status. A failing test run used to exit 0, so CI could stay green
   while the tests were red; a direct CLI run also lost the agent's exit code.
