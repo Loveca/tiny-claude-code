@@ -235,6 +235,12 @@ Check remaining TODOs:
 python scripts/dev.py check
 ```
 
+Lint the reference sources (standard library only — no extra dependency):
+
+```bash
+python scripts/dev.py lint
+```
+
 Compare your implementation with the reference:
 
 ```bash
