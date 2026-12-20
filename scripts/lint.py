@@ -107,7 +107,12 @@ def _check_mutable_defaults(tree: ast.Module, path: str) -> list[Finding]:
 def check_source(path: Path) -> list[Finding]:
     """Run every check over one Python file and return an ordered list."""
     source = path.read_text(encoding="utf-8")
-    tree = ast.parse(source, filename=str(path))
+    try:
+        tree = ast.parse(source, filename=str(path))
+    except SyntaxError as exc:
+        return [
+            Finding(str(path), exc.lineno or 0, "E999", f"syntax error: {exc.msg}")
+        ]
     findings = _UnusedImport(tree, source).run()
     findings = [Finding(str(path), f.line, f.rule, f.message) for f in findings]
     findings += _check_mutable_defaults(tree, str(path))
