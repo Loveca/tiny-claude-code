@@ -121,6 +121,12 @@ def cmd_check(args):
             print(t)
 
 
+def cmd_lint(args):
+    """Run the static checks (stdlib only, see scripts/lint.py)."""
+    lint_path = os.path.join(PROJECT_ROOT, "scripts", "lint.py")
+    _run([sys.executable, lint_path, *list(args.paths or [])])
+
+
 def main():
     parser = argparse.ArgumentParser(description="tiny-claude-code dev tool")
     sub = parser.add_subparsers(dest="command")
@@ -145,6 +151,12 @@ def main():
     # check
     sub.add_parser("check", help="Check remaining TODOs")
 
+    # lint
+    lint_parser = sub.add_parser("lint", help="Run static checks")
+    lint_parser.add_argument(
+        "paths", nargs="*", help="Files or directories to check (default: reference sources)"
+    )
+
     args = parser.parse_args()
 
     if args.command == "test":
@@ -153,6 +165,8 @@ def main():
         cmd_run(args)
     elif args.command == "check":
         cmd_check(args)
+    elif args.command == "lint":
+        cmd_lint(args)
     else:
         parser.print_help()
 
