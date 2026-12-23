@@ -3,10 +3,10 @@
 ## 1.0 已达（2026-12-11）
 
 - 版本 `1.0.0`（`pyproject.toml` + `__version__`），更新日志见 `docs/CHANGELOG.md`
-- 测试 **427 个全绿**，CI 跑 Python 3.10 / 3.12
+- 测试全绿（数量见 `python scripts/dev.py test --all --ref` 的尾行），CI 跑 Python 3.10 / 3.12
 - HTTP 路径也进了测试：`conftest.FakeProvider` 起一个真实的本地 chat completions 服务，流式、SSE 解析、socket 错误都不再只靠注入 transport
 
-## 当前状态（2026-11）
+## 当前状态（2026-12）
 
 - ch01-ch24 全部发布：教材在 `chapters/src/`，参考实现在 `src/tiny_claude_code_ref/`，学生骨架在 `src/tiny_claude_code/`
 - 骨架与参考实现物理分离；每章都有对应的 mock LLM 测试，不需要 API key
