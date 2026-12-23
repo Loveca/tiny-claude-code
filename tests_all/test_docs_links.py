@@ -32,6 +32,32 @@ def test_chinese_readme_local_links_resolve() -> None:
     assert missing == []
 
 
+def _chapter_links() -> list[tuple[str, str]]:
+    """Local links in chapter markdown, skipping fenced code blocks.
+
+    A chapter's sample output contains things like ``./...testing.md`` inside
+    a ```text block; those are not links and must not be checked.
+    """
+    import re as _re
+
+    links: list[tuple[str, str]] = []
+    for path in sorted((ROOT / "chapters" / "src").glob("*.md")):
+        text = path.read_text(encoding="utf-8")
+        text = _re.sub(r"```.*?```", "", text, flags=_re.S)
+        for match in _re.finditer(r"\]\((\.{1,2}/[^)\s]+)\)", text):
+            links.append((path.name, match.group(1)))
+    return links
+
+
+def test_chapter_links_resolve_relatively_to_the_chapter() -> None:
+    missing = []
+    for name, target in _chapter_links():
+        if not (ROOT / "chapters" / "src" / target).resolve().exists():
+            missing.append(f"{name}: {target}")
+
+    assert missing == []
+
+
 def test_the_changelog_and_roadmap_are_linked() -> None:
     text = (ROOT / "README.md").read_text(encoding="utf-8")
 
