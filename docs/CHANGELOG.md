@@ -16,6 +16,17 @@ chapter per feature, so the version history follows the chapter order.
 
 ### Fixed
 
+- `--stream`'s help text still said streamed turns are never retried, from
+  before ch22 added `--stream-retry`. It now points at the flag. A test reads
+  the help output and checks both flags are described.
+- `.env.example` was missing `TINY_CLAUDE_CODE_TOKENIZER` (ch24). A test now
+  compares the variables the code reads with the ones the example documents,
+  in both directions.
+- `docs/ROADMAP.md` claimed "427 tests green" (stale) and dated its status
+  section 2026-11; both now match reality.
+- `tests/test_docs_links.py` now also checks links inside chapter markdown
+  (skipping fenced code blocks, where sample output like `./...testing.md` is
+  not a link).
 - `src/tiny_claude_code_ref/subagent.py` imported `pathlib.Path` without using
   it — the first finding of the new lint gate.
 - `scripts/dev.py test` and `scripts/dev.py run` now exit with the child
