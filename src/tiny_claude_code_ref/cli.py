@@ -195,7 +195,10 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument(
         "--stream",
         action="store_true",
-        help="Print assistant text as it arrives (streamed turns are not retried)",
+        help=(
+            "Print assistant text as it arrives "
+            "(failed turns are not retried; add --stream-retry)"
+        ),
     )
     parser.add_argument(
         "--stream-retry",
