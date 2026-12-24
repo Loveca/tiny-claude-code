@@ -57,6 +57,19 @@ def test_redirects_outside_the_workspace_are_refused(tmp_path: Path, command: st
     assert "redirects outside the workspace" in result
 
 
+@pytest.mark.parametrize(
+    "command",
+    ["echo x>../outside.txt", "echo x>>/etc/passwd", "ls 2>../err.log"],
+)
+def test_redirects_without_a_leading_space_are_refused(
+    tmp_path: Path, command: str
+) -> None:
+    """``echo x>../outside.txt`` is a write too; the old regex required a space."""
+    result = _tool(tmp_path).execute(command)
+
+    assert "redirects outside the workspace" in result
+
+
 def test_redirects_inside_the_workspace_are_allowed(tmp_path: Path) -> None:
     result = _tool(tmp_path).execute("echo hello > note.txt")
 
