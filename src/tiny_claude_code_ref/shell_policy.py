@@ -80,6 +80,14 @@ SECRET_PATH_PATTERNS = (
 #: Separators that split a command line into independently executed parts.
 _SEGMENT_SPLIT = re.compile(r"&&|\|\||[;|&\n]")
 
+#: ``FOO=bar cmd`` and wrappers like ``env``/``exec``/``nohup`` that put the real
+#: command one or more words later. Without skipping them the first-word match
+#: sees the wrapper and the blocked command slips past.
+_ASSIGNMENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
+_WRAPPERS = frozenset(
+    {"env", "command", "exec", "nohup", "time", "nice", "timeout", "stdbuf"}
+)
+
 #: Writes/redirects and their target, so we can check where they land.
 #: No leading-space anchor: ``echo x>../outside.txt`` is as much a write as
 #: ``echo x > ../outside.txt``. ``>&2``/``2>&1`` are skipped because a target
@@ -122,16 +130,38 @@ class ShellPolicy:
 
     def _blocked_command(self, command: str) -> str | None:
         for segment in _SEGMENT_SPLIT.split(command):
-            words = segment.strip().split()
-            if not words:
-                continue
-            # ``/sbin/mkfs.ext4`` -> ``mkfs``: a path prefix and a version
-            # suffix are both noise when matching the command name.
-            first = words[0].rsplit("/", 1)[-1].rsplit("\\", 1)[-1]
-            base = first.split(".", 1)[0]
-            if first in self.blocked_commands or base in self.blocked_commands:
+            base = self._command_name_of(segment)
+            if base and base in self.blocked_commands:
                 return f"'{base}' is not allowed"
         return None
+
+    def _command_name_of(self, segment: str) -> str:
+        """The real command word of a segment, past assignments and wrappers."""
+        words = segment.strip().split()
+        while words:
+            head = words[0]
+            if _ASSIGNMENT.match(head):
+                words = words[1:]
+                continue
+            base = self._command_name(head)
+            if base in _WRAPPERS:
+                words = words[1:]
+                while words and (
+                    words[0].startswith("-")
+                    or _ASSIGNMENT.match(words[0])
+                    or words[0].isdigit()
+                ):
+                    words = words[1:]
+                continue
+            return base
+        return ""
+
+    @staticmethod
+    def _command_name(word: str) -> str:
+        # ``/sbin/mkfs.ext4`` -> ``mkfs``: a path prefix and a version suffix
+        # are both noise when matching the command name.
+        first = word.rsplit("/", 1)[-1].rsplit("\\", 1)[-1]
+        return first.split(".", 1)[0]
 
     def _destructive(self, command: str) -> str | None:
         for pattern in self.destructive_patterns:
