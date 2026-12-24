@@ -114,6 +114,27 @@ def test_command_substitution_is_refused(tmp_path: Path, command: str) -> None:
     assert "command substitution" in result
 
 
+@pytest.mark.parametrize(
+    "command",
+    [
+        'sh -c "sudo ls"',
+        "bash -c 'shutdown -h now'",
+        "cmd /c dir",
+        "powershell -Command Get-Item",
+    ],
+)
+def test_a_nested_shell_is_refused(tmp_path: Path, command: str) -> None:
+    """The -c payload is invisible to the other checks, so the whole form is refused."""
+    result = _tool(tmp_path).execute(command)
+
+    assert "blocked by shell policy" in result
+
+
+def test_a_shell_script_invocation_is_allowed(tmp_path: Path) -> None:
+    # Only ``-c`` hides a payload; running a file is a normal command.
+    assert ShellPolicy().review("bash script.sh", tmp_path) is None
+
+
 @pytest.mark.parametrize("command", ["cd .. && ls", "cd /tmp; ls", "ls && cd ../.. && pwd"])
 def test_cd_out_of_the_workspace_is_refused(tmp_path: Path, command: str) -> None:
     result = _tool(tmp_path).execute(command)
