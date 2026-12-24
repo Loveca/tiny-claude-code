@@ -81,7 +81,10 @@ SECRET_PATH_PATTERNS = (
 _SEGMENT_SPLIT = re.compile(r"&&|\|\||[;|&\n]")
 
 #: Writes/redirects and their target, so we can check where they land.
-_REDIRECT = re.compile(r"(?:^|\s)(?:>>?|\d>>?)\s*([^\s;&|]+)")
+#: No leading-space anchor: ``echo x>../outside.txt`` is as much a write as
+#: ``echo x > ../outside.txt``. ``>&2``/``2>&1`` are skipped because a target
+#: starting with ``&`` is not a path.
+_REDIRECT = re.compile(r">>?\s*([^\s;&|]+)")
 #: Command substitution, which hides whatever runs inside it.
 _SUBSTITUTION = re.compile(r"\$\(|`")
 #: ``cd`` away from the workspace, which changes where later commands write.
