@@ -95,6 +95,13 @@ _WRAPPERS = frozenset(
 _REDIRECT = re.compile(r">>?\s*([^\s;&|]+)")
 #: Command substitution, which hides whatever runs inside it.
 _SUBSTITUTION = re.compile(r"\$\(|`")
+#: A nested shell runs a whole command line inside a string the other checks
+#: never see: ``sh -c "sudo ls"`` looks like the command ``sh``.
+_SHELL_EXEC = re.compile(
+    r"(?:^|[\s;&|(])(?:sh|bash|zsh|dash|ksh|cmd|powershell|pwsh)(?:\.exe)?\s+"
+    r"(?:-[cC]\b|/c\b|-Command\b)",
+    re.IGNORECASE,
+)
 #: ``cd`` away from the workspace, which changes where later commands write.
 _CD = re.compile(r"(?:^|[;&|]\s*)cd\s+([^\s;&|]+)")
 
@@ -126,6 +133,7 @@ class ShellPolicy:
             or self._secret_path(command, workspace)
             or self._escape_write(command, workspace)
             or self._substitution(command)
+            or self._nested_shell(command)
         )
 
     def _blocked_command(self, command: str) -> str | None:
@@ -190,6 +198,11 @@ class ShellPolicy:
     def _substitution(self, command: str) -> str | None:
         if _SUBSTITUTION.search(command):
             return "command substitution hides what will run"
+        return None
+
+    def _nested_shell(self, command: str) -> str | None:
+        if _SHELL_EXEC.search(command):
+            return "'shell -c' hides what will run"
         return None
 
     def cd_target(self, command: str, workspace: str | Path) -> str | None:
