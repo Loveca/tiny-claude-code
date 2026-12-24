@@ -16,6 +16,16 @@ chapter per feature, so the version history follows the chapter order.
 
 ### Fixed
 
+- `ShellPolicy` could be bypassed three ways while the safety tests stayed
+  green:
+  - a redirect written without whitespace (`echo x>../outside.txt`) slipped
+    past the regex, which required a leading space;
+  - environment assignments and wrappers (`FOO=bar sudo ls`, `env sudo ls`,
+    `command sudo ls`, `exec sudo ls`, `nohup …`, `nice -n 10 …`,
+    `timeout 10 …`) hid the blocked command from the first-word match;
+  - a nested shell (`sh -c "sudo ls"`, `cmd /c …`, `powershell -Command …`)
+    hides its real payload in a string the other checks never look at.
+  All three are refused now; `sh script.sh` (a file, not `-c`) still runs.
 - `--stream`'s help text still said streamed turns are never retried, from
   before ch22 added `--stream-retry`. It now points at the flag. A test reads
   the help output and checks both flags are described.
