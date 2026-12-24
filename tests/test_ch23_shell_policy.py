@@ -32,6 +32,28 @@ def test_blocked_commands_never_run(tmp_path: Path, command: str) -> None:
 
 @pytest.mark.parametrize(
     "command",
+    [
+        "FOO=bar sudo ls",
+        "env sudo ls",
+        "command sudo ls",
+        "exec sudo ls",
+        "nohup sudo ls &",
+        "nice -n 10 sudo ls",
+        "timeout 10 sudo ls",
+    ],
+)
+def test_wrappers_do_not_hide_a_blocked_command(
+    tmp_path: Path, command: str
+) -> None:
+    """Assignments and env/exec/nohup wrappers put the real word later."""
+    result = _tool(tmp_path).execute(command)
+
+    assert "blocked by shell policy" in result
+    assert "not allowed" in result
+
+
+@pytest.mark.parametrize(
+    "command",
     ["rm -rf build", "ls && rm -rf build", "git push --force", "git reset --hard HEAD~3"],
 )
 def test_destructive_patterns_are_refused(tmp_path: Path, command: str) -> None:
