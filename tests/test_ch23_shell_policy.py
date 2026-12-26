@@ -126,6 +126,32 @@ def test_dev_null_is_not_treated_as_an_escape(tmp_path: Path) -> None:
     assert tool.validate_command("echo quiet > /dev/null") is None
 
 
+@pytest.mark.parametrize(
+    "command",
+    [
+        "echo hi | tee ../outside.txt",
+        "tee -a /etc/x",
+        "cp a.txt ../outside.txt",
+        "mv a.txt /etc/passwd",
+        "cp -t /tmp a b",
+    ],
+)
+def test_commands_that_write_to_a_path_argument_are_refused(
+    tmp_path: Path, command: str
+) -> None:
+    """tee/cp/mv write to an argument, not a redirect, so the redirect scan misses them."""
+    result = _tool(tmp_path).execute(command)
+
+    assert "writes outside the workspace" in result
+
+
+def test_writes_inside_the_workspace_are_allowed(tmp_path: Path) -> None:
+    tool = _tool(tmp_path)
+
+    assert tool.validate_command("cp a.txt out.txt") is None
+    assert tool.validate_command("tee note.txt") is None
+
+
 @pytest.mark.parametrize("command", ["echo $(whoami)", "echo `id`"])
 def test_command_substitution_is_refused(tmp_path: Path, command: str) -> None:
     result = _tool(tmp_path).execute(command)
