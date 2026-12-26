@@ -54,6 +54,25 @@ def test_wrappers_do_not_hide_a_blocked_command(
 
 @pytest.mark.parametrize(
     "command",
+    [
+        "timeout -s KILL 10 sudo ls",
+        "timeout -k 5 10 sudo ls",
+        "timeout --signal=KILL 10 sudo ls",
+        "nice -n 10 sudo ls",
+    ],
+)
+def test_wrapper_options_that_take_a_value_are_skipped(
+    tmp_path: Path, command: str
+) -> None:
+    """The value after ``-s`` is not an option; the scan has to step over it."""
+    result = _tool(tmp_path).execute(command)
+
+    assert "blocked by shell policy" in result
+    assert "not allowed" in result
+
+
+@pytest.mark.parametrize(
+    "command",
     ["rm -rf build", "ls && rm -rf build", "git push --force", "git reset --hard HEAD~3"],
 )
 def test_destructive_patterns_are_refused(tmp_path: Path, command: str) -> None:
