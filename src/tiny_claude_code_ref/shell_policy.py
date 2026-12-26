@@ -88,6 +88,17 @@ _WRAPPERS = frozenset(
     {"env", "command", "exec", "nohup", "time", "nice", "timeout", "stdbuf"}
 )
 
+#: Options of the wrappers that consume the *next* word as their value. Skipping
+#: only words that start with ``-`` is not enough: in ``timeout -s KILL 10 sudo ls``
+#: the value ``KILL`` is the next word, and without skipping it the scan stops
+#: at ``KILL`` and never reaches ``sudo``.
+_WRAPPER_OPTIONS_WITH_VALUE: dict[str, frozenset[str]] = {
+    "timeout": frozenset({"-s", "--signal", "-k", "--kill-after"}),
+    "nice": frozenset({"-n", "--adjustment"}),
+    "env": frozenset({"-u", "--unset", "-C", "--chdir", "-S", "--split-string"}),
+    "stdbuf": frozenset({"-i", "-o", "-e", "--input", "--output", "--error"}),
+}
+
 #: Writes/redirects and their target, so we can check where they land.
 #: No leading-space anchor: ``echo x>../outside.txt`` is as much a write as
 #: ``echo x > ../outside.txt``. ``>&2``/``2>&1`` are skipped because a target
@@ -154,12 +165,21 @@ class ShellPolicy:
             base = self._command_name(head)
             if base in _WRAPPERS:
                 words = words[1:]
-                while words and (
-                    words[0].startswith("-")
-                    or _ASSIGNMENT.match(words[0])
-                    or words[0].isdigit()
-                ):
-                    words = words[1:]
+                takes_value = _WRAPPER_OPTIONS_WITH_VALUE.get(base, frozenset())
+                while words:
+                    arg = words[0]
+                    if arg in takes_value:
+                        # The option's value is the following word.
+                        words = words[2:]
+                        continue
+                    if (
+                        arg.startswith("-")
+                        or _ASSIGNMENT.match(arg)
+                        or arg.isdigit()
+                    ):
+                        words = words[1:]
+                        continue
+                    break
                 continue
             return base
         return ""
