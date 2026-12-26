@@ -205,9 +205,28 @@ class ShellPolicy:
     def _secret_path(self, command: str, workspace: str | Path) -> str | None:
         lowered = command.replace("\\", "/")
         for pattern in self.secret_patterns:
-            if pattern in lowered:
+            if self._contains_at_boundary(lowered, pattern):
                 return f"'{pattern}' looks like a secret"
         return None
+
+    @staticmethod
+    def _contains_at_boundary(text: str, pattern: str) -> bool:
+        """True when ``pattern`` occurs without being part of a longer word.
+
+        A plain substring test flags ``my.env`` and ``environment.md`` because
+        they contain ``.env``. A secret is a path segment of its own, so the
+        character before it must not be a word character.
+        """
+        start = 0
+        while True:
+            index = text.find(pattern, start)
+            if index < 0:
+                return False
+            if index == 0 or not (
+                text[index - 1].isalnum() or text[index - 1] == "_"
+            ):
+                return True
+            start = index + 1
 
     def _escape_write(self, command: str, workspace: str | Path) -> str | None:
         root = Path(workspace).resolve()
