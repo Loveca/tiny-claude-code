@@ -16,6 +16,16 @@ chapter per feature, so the version history follows the chapter order.
 
 ### Fixed
 
+- `ShellPolicy` could be bypassed three more ways after the previous round:
+  - a wrapper option that takes a value (`timeout -s KILL 10 sudo ls`) left the
+    value as the "command word", so the scan stopped before `sudo`;
+  - `tee` / `cp` / `mv` write to a path *argument*, not a redirect, so writing
+    outside the workspace (`echo hi | tee ../outside.txt`, `cp a ../x`) was not
+    checked at all;
+  - secret patterns were matched as substrings, so `my.env` and
+    `my.environment.md` were refused as `.env` while being harmless.
+  Wrapper options with values are now skipped, writer destinations are resolved
+  against the workspace, and a secret pattern only counts at a word boundary.
 - `ShellPolicy` could be bypassed three ways while the safety tests stayed
   green:
   - a redirect written without whitespace (`echo x>../outside.txt`) slipped
