@@ -99,6 +99,11 @@ _WRAPPER_OPTIONS_WITH_VALUE: dict[str, frozenset[str]] = {
     "stdbuf": frozenset({"-i", "-o", "-e", "--input", "--output", "--error"}),
 }
 
+#: Commands that write to a path given as an argument rather than as a
+#: redirect. ``tee`` writes every positional argument; ``cp`` and ``mv`` write
+#: their destination (the last one, or the ``-t`` target).
+_WRITER_COMMANDS = frozenset({"tee", "cp", "mv"})
+
 #: Writes/redirects and their target, so we can check where they land.
 #: No leading-space anchor: ``echo x>../outside.txt`` is as much a write as
 #: ``echo x > ../outside.txt``. ``>&2``/``2>&1`` are skipped because a target
@@ -210,10 +215,41 @@ class ShellPolicy:
             target = match.group(1).strip("\"'")
             if target in {"/dev/null", "&1", "&2"}:
                 continue
-            resolved = (root / target).resolve()
-            if resolved != root and root not in resolved.parents:
+            if self._escapes(root, target):
                 return f"redirects outside the workspace: {target}"
+        # Commands that write to a path argument are not redirects, so the loop
+        # above never sees them: ``echo hi | tee ../outside.txt``.
+        for segment in _SEGMENT_SPLIT.split(command):
+            for target in self._writer_targets(segment):
+                if self._escapes(root, target):
+                    return f"writes outside the workspace: {target}"
         return None
+
+    @staticmethod
+    def _escapes(root: Path, target: str) -> bool:
+        resolved = (root / target).resolve()
+        return resolved != root and root not in resolved.parents
+
+    def _writer_targets(self, segment: str) -> list[str]:
+        """Paths a ``tee``/``cp``/``mv`` segment writes to."""
+        words = segment.strip().split()
+        while words and _ASSIGNMENT.match(words[0]):
+            words = words[1:]
+        if not words:
+            return []
+        name = self._command_name(words[0])
+        if name not in _WRITER_COMMANDS:
+            return []
+        args = words[1:]
+        if name == "tee":
+            return [arg for arg in args if not arg.startswith("-")]
+        for index, arg in enumerate(args):
+            if arg in {"-t", "--target-directory"} and index + 1 < len(args):
+                return [args[index + 1]]
+            if arg.startswith("--target-directory="):
+                return [arg.split("=", 1)[1]]
+        positional = [arg for arg in args if not arg.startswith("-")]
+        return positional[-1:] if positional else []
 
     def _substitution(self, command: str) -> str | None:
         if _SUBSTITUTION.search(command):
