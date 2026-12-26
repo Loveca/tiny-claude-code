@@ -90,6 +90,17 @@ def test_secret_paths_are_refused(tmp_path: Path, command: str) -> None:
 
 @pytest.mark.parametrize(
     "command",
+    ["cat my.env", "ls my.environment.md", "cat myid_rsa", "cat mycredentials.json"],
+)
+def test_names_that_merely_contain_a_secret_pattern_are_allowed(
+    tmp_path: Path, command: str
+) -> None:
+    """``.env`` inside ``my.env`` is part of a longer word, not a secret file."""
+    assert ShellPolicy().review(command, tmp_path) is None
+
+
+@pytest.mark.parametrize(
+    "command",
     ["echo x > ../outside.txt", "echo x >> /etc/passwd", "ls 2> ../err.log"],
 )
 def test_redirects_outside_the_workspace_are_refused(tmp_path: Path, command: str) -> None:
