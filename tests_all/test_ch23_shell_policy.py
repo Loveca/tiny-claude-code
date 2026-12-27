@@ -237,6 +237,22 @@ def test_cd_out_of_the_workspace_is_refused(tmp_path: Path, command: str) -> Non
     assert "leaves the workspace" in result
 
 
+@pytest.mark.parametrize(
+    "command",
+    ["cd -P /tmp && ls", "cd -L /tmp && ls", "pushd .. && ls", "pushd /tmp && ls"],
+)
+def test_cd_options_and_pushd_are_checked_too(tmp_path: Path, command: str) -> None:
+    """-P is an option; the directory is the next word. pushd moves too."""
+    result = _tool(tmp_path).execute(command)
+
+    assert "leaves the workspace" in result
+
+
+def test_pushd_with_a_stack_offset_is_not_treated_as_an_escape(tmp_path: Path) -> None:
+    # ``+1`` is a stack offset, not a directory; it must not be reported as an escape.
+    assert ShellPolicy().cd_target("pushd +1", tmp_path) is None
+
+
 def test_cd_inside_the_workspace_is_allowed(tmp_path: Path) -> None:
     (tmp_path / "pkg").mkdir()
 
