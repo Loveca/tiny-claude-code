@@ -118,10 +118,6 @@ _SHELL_EXEC = re.compile(
     r"(?:-[cC]\b|/c\b|-Command\b)",
     re.IGNORECASE,
 )
-#: ``cd`` away from the workspace, which changes where later commands write.
-_CD = re.compile(r"(?:^|[;&|]\s*)cd\s+([^\s;&|]+)")
-
-
 def _strip_quoted(command: str) -> str:
     """Remove quoted text and shell comments before matching destructive patterns.
 
@@ -339,15 +335,23 @@ class ShellPolicy:
         return False
 
     def cd_target(self, command: str, workspace: str | Path) -> str | None:
-        """Return the directory a leading ``cd`` moves into, when it escapes."""
+        """Return the directory a ``cd`` or ``pushd`` moves into, when it escapes."""
         root = Path(workspace).resolve()
-        for match in _CD.finditer(command):
-            target = match.group(1).strip("\"'")
-            if target.startswith("-"):
+        for segment in _SEGMENT_SPLIT.split(command):
+            words = segment.strip().split()
+            while words and _ASSIGNMENT.match(words[0]):
+                words = words[1:]
+            if not words or self._command_name(words[0]) not in {"cd", "pushd"}:
                 continue
-            resolved = (root / target).resolve()
-            if resolved != root and root not in resolved.parents:
-                return target
+            for arg in words[1:]:
+                if arg.startswith("-"):
+                    # Options such as -P/-L and ``cd -`` (previous dir).
+                    continue
+                target = arg.strip("\"'")
+                resolved = (root / target).resolve()
+                if resolved != root and root not in resolved.parents:
+                    return target
+                break
         return None
 
     def describe(self) -> dict[str, Any]:
