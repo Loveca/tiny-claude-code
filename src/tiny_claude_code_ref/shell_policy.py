@@ -122,6 +122,43 @@ _SHELL_EXEC = re.compile(
 _CD = re.compile(r"(?:^|[;&|]\s*)cd\s+([^\s;&|]+)")
 
 
+def _strip_quoted(command: str) -> str:
+    """Remove quoted text and shell comments before matching destructive patterns.
+
+    ``echo "rm -rf /"`` and ``grep "rm -rf" README.md`` are data, not a command;
+    a comment never runs. The rest of the line keeps its shape so ``rm -rf``
+    outside quotes is still matched.
+    """
+    out: list[str] = []
+    quote: str | None = None
+    index = 0
+    length = len(command)
+    while index < length:
+        char = command[index]
+        if quote is not None:
+            if char == "\\" and quote == '"' and index + 1 < length:
+                index += 2
+                continue
+            if char == quote:
+                quote = None
+                out.append(" ")
+            index += 1
+            continue
+        if char in {"'", '"'}:
+            quote = char
+            out.append(" ")
+            index += 1
+            continue
+        if char == "#" and (index == 0 or command[index - 1] in " \t;&|(\n"):
+            while index < length and command[index] != "\n":
+                index += 1
+            out.append("\n")
+            continue
+        out.append(char)
+        index += 1
+    return "".join(out)
+
+
 @dataclass(frozen=True)
 class ShellPolicy:
     """Decide whether a command may run.
@@ -197,8 +234,11 @@ class ShellPolicy:
         return first.split(".", 1)[0]
 
     def _destructive(self, command: str) -> str | None:
+        # Quoted text is data, not a command: ``grep "rm -rf" README.md`` and
+        # ``echo "rm -rf /"`` do not run rm. Comments never run either.
+        scannable = _strip_quoted(command)
         for pattern in self.destructive_patterns:
-            if pattern in command:
+            if pattern in scannable:
                 return f"'{pattern.strip()}' can destroy data"
         return None
 
