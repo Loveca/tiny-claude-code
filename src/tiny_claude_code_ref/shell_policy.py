@@ -278,7 +278,25 @@ class ShellPolicy:
     def _nested_shell(self, command: str) -> str | None:
         if _SHELL_EXEC.search(command):
             return "'shell -c' hides what will run"
+        if self._env_split_string(command):
+            return "'env -S' hides what will run"
         return None
+
+    def _env_split_string(self, command: str) -> bool:
+        """``env -S 'sudo ls'`` takes a whole command line as one argument."""
+        for segment in _SEGMENT_SPLIT.split(command):
+            words = segment.strip().split()
+            while words and _ASSIGNMENT.match(words[0]):
+                words = words[1:]
+            if not words or self._command_name(words[0]) != "env":
+                continue
+            for arg in words[1:]:
+                if arg == "-S" or arg.startswith("--split-string"):
+                    return True
+                # Combined short flags such as ``-iS`` also enable it.
+                if arg.startswith("-") and not arg.startswith("--") and "S" in arg:
+                    return True
+        return False
 
     def cd_target(self, command: str, workspace: str | Path) -> str | None:
         """Return the directory a leading ``cd`` moves into, when it escapes."""
