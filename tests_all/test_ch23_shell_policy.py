@@ -81,6 +81,25 @@ def test_destructive_patterns_are_refused(tmp_path: Path, command: str) -> None:
     assert "blocked by shell policy" in result
 
 
+@pytest.mark.parametrize(
+    "command",
+    [
+        'echo "rm -rf /"',
+        "grep \"rm -rf\" README.md",
+        "echo 'chmod 777' note",
+    ],
+)
+def test_destructive_text_inside_quotes_is_not_a_command(
+    tmp_path: Path, command: str
+) -> None:
+    """Quoted text is data; only a command outside quotes can destroy anything."""
+    assert ShellPolicy().review(command, tmp_path) is None
+
+
+def test_a_comment_does_not_count_as_destructive(tmp_path: Path) -> None:
+    assert ShellPolicy().review("echo hi # rm -rf /", tmp_path) is None
+
+
 @pytest.mark.parametrize("command", ["cat .env", "cat ~/.ssh/id_rsa", "cat .aws/credentials"])
 def test_secret_paths_are_refused(tmp_path: Path, command: str) -> None:
     result = _tool(tmp_path).execute(command)
