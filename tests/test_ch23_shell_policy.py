@@ -191,6 +191,26 @@ def test_a_shell_script_invocation_is_allowed(tmp_path: Path) -> None:
     assert ShellPolicy().review("bash script.sh", tmp_path) is None
 
 
+@pytest.mark.parametrize(
+    "command",
+    [
+        "env -S 'sudo ls'",
+        'env --split-string="sudo ls"',
+        'env -iS "rm -rf /"',
+    ],
+)
+def test_env_split_string_is_refused(tmp_path: Path, command: str) -> None:
+    """``env -S`` takes a whole command line as an argument."""
+    result = _tool(tmp_path).execute(command)
+
+    assert "blocked by shell policy" in result
+
+
+def test_plain_env_usage_is_still_allowed(tmp_path: Path) -> None:
+    assert ShellPolicy().review("env FOO=bar python x", tmp_path) is None
+    assert ShellPolicy().review("env -u PATH python x", tmp_path) is None
+
+
 @pytest.mark.parametrize("command", ["cd .. && ls", "cd /tmp; ls", "ls && cd ../.. && pwd"])
 def test_cd_out_of_the_workspace_is_refused(tmp_path: Path, command: str) -> None:
     result = _tool(tmp_path).execute(command)
