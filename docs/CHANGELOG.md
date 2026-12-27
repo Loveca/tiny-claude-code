@@ -16,6 +16,17 @@ chapter per feature, so the version history follows the chapter order.
 
 ### Fixed
 
+- `ShellPolicy` closed three more gaps after the previous round:
+  - `env -S 'sudo ls'` (and `--split-string` / combined short flags such as
+    `-iS`) hands a whole command line to `env`; it is now refused like a nested
+    shell;
+  - the destructive patterns were plain substring matches, so `echo "rm -rf /"`
+    and `grep "rm -rf" README.md` were refused even though the text is data;
+    quoted text and comments are now stripped before matching;
+  - `cd -P /tmp`, `cd -L /tmp` and `pushd ..` moved out of the workspace without
+    being caught: the option before the directory hid it, and `pushd` was not
+    recognised at all. `cd_target` now parses every segment's command word and
+    skips options.
 - `ShellPolicy` could be bypassed three more ways after the previous round:
   - a wrapper option that takes a value (`timeout -s KILL 10 sudo ls`) left the
     value as the "command word", so the scan stopped before `sudo`;
