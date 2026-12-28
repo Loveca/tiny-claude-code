@@ -5,6 +5,15 @@ chapter per feature, so the version history follows the chapter order.
 
 ## [Unreleased]
 
+### Documentation
+
+- Tutorial refresh: ch23 now describes the hardened `ShellPolicy` (wrapper
+  skipping, writer commands, `env -S`, quoted text, secret word boundaries,
+  `cd` options and `pushd`) and its 74 tests; ch21's test overview matches the
+  current 67 tests across nine files; ch20's HTTP exercise points at the real
+  `FakeProvider`; ch17/ch18 use the standard `测试讲解` / `本章小结` headings;
+  ch02/ch05/ch07/ch08 point forward to ch23/ch22/ch24.
+
 ### Added
 
 - `scripts/lint.py` plus `python scripts/dev.py lint`: a standard-library-only
