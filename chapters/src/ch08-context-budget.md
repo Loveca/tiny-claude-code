@@ -64,7 +64,7 @@ ch01 说过，LLM API 是无状态的，harness 必须每次传入完整 `messag
 tokens ~= characters / 4
 ```
 
-它不精确，但足够判断“是否明显太长”。真实系统可以接入 tokenizer。
+它不精确，但足够判断“是否明显太长”。真实系统可以接入 tokenizer——ch24 会把计数器做成可插拔的，默认仍是这里的 `characters / 4`。
 
 ### trim_tool_output
 
@@ -198,7 +198,7 @@ agent loop 中如果需要原地更新，使用 `messages[:] = ...`。
 
 ### token 估算追求过度精确
 
-本章目标是预算意识，不是实现 tokenizer。粗略估算足够通过教学测试。
+本章目标是预算意识，不是实现 tokenizer。粗略估算足够通过教学测试；要把估算换成真实分词，见 ch24。
 
 ## 思考题
 
