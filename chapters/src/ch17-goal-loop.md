@@ -190,7 +190,7 @@ Goal done after 6 turn(s).
 Summary: 修复了 cart.py 的数量舍入，pytest -q 全部通过
 ```
 
-## 测试覆盖
+## 测试讲解
 
 - 目标生命周期：空目标、重复启动、finish/checkpoint 的前置状态；
 - 完成路径：`GoalDone` 结束循环、summary 写入结果；
@@ -230,7 +230,7 @@ Summary: 修复了 cart.py 的数量舍入，pytest -q 全部通过
 - 在 `Stop` hook 里汇总 checkpoint，生成一份 markdown 进度报告；
 - 比较 `agent_loop` 与 `GoalManager.run` 的代码：哪些逻辑重复了？哪些是目标模式独有的？
 
-## 小结
+## 本章小结
 
 goal loop 没有发明新的工具能力，它只是在正确的时机继续调用模型，并给“完成”一个可检验的定义。预算、显式完成、进度日志和空转守卫，是让自主循环可控的最小集合。
 
