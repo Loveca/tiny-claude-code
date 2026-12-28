@@ -199,7 +199,7 @@ python scripts/dev.py run --ref --mcp "python examples/mcp/echo_server.py"
 
 观察点是：模型看到的工具 schema 来自服务端；`PreToolUse` 权限检查照常执行；服务端进程随会话退出而结束。
 
-## 测试覆盖
+## 测试讲解
 
 - 握手：`initialize` 参数、`notifications/initialized`、幂等启动；
 - 请求：递增 `id`、忽略不匹配的响应、错误对象转 `MCPError`；
@@ -243,7 +243,7 @@ python scripts/dev.py run --ref --mcp "python examples/mcp/echo_server.py"
 - 在 `PostToolUse` 里记录每个远程工具的来源 server，方便审计；
 - 为 MCP 工具增加独立的权限策略（例如只读服务端不要求审批）。
 
-## 小结
+## 本章小结
 
 MCP 的复杂度不在协议，而在边界：进程生命周期、stdout 纪律、超时与断连。把这些收进 transport，协议本身只有四个方法，适配器也只有几十行。工具来源从此可以来自仓库外，而 agent 的工具循环一行都不用改。
 
