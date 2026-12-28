@@ -200,7 +200,7 @@ Anthropic 的 `input` 是 dict，OpenAI 的 `function.arguments` 是 JSON **字�
 1. 流式输出：chat completions 的 SSE 增量里，`tool_calls` 是按 `index` 分片到达的。要把它拼回完整参数，适配层和 CLI 渲染各需要改什么？
 2. 如果再加第三种 provider（比如 Google 的 generateContent），是继续两两转换，还是先定义一个 harness 内部的中立消息 IR、让每个 provider 只写一次进出转换？代价和收益怎么算？
 3. 上下文预算（ch08）按字符数 / 4 估 token。两种 provider 的 tokenizer 不同、且 `max_tokens` 语义（只算输出）一致，跨 provider 复用同一份压缩阈值安全吗？
-4. 本章测试全靠注入 transport。如果要用标准库 `http.server` 起一个假的 chat completions 服务做真 HTTP 集成测试，哪些断言能新增、哪些坑（端口、超时、线程）要先想到？
+4. 仓库现在有一个 `conftest.FakeProvider`：用标准库 `http.server` 起一个假的 chat completions 服务，`tests_all/test_provider_http.py` 和 `tests_all/test_cli_http.py` 真走了一遍 `urllib` 和 SSE。读一读它，回答：哪些断言只有真 socket 才测得到？端口、超时、线程这些坑它在代码里是怎么处理的？
 
 ## Bonus Tasks
 
