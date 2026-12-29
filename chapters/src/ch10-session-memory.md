@@ -133,7 +133,7 @@ Project memory:
 
 ### 第二步：保存完整 messages
 
-`messages` 里可能有 dict、list、字符串。测试使用的是可 JSON 序列化对象，直接 `json.dump` 即可。真实 SDK block 可能需要先转 dict，这是后续可以增强的点。
+`messages` 里可能有 dict、list、字符串。测试使用的是可 JSON 序列化对象，直接 `json.dump` 即可。真实 SDK block 可能需要先转 dict——后来 ch20 的适配层和 ch21 的流式累加器产出的就是 dataclass 块，`SessionManager.save` 因此加了 `default=_json_default`，用 `dataclasses.asdict` 把它们转成普通字典。
 
 ### 第三步：按时间列 session
 
