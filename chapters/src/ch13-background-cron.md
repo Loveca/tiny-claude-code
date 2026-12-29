@@ -245,3 +245,5 @@ python scripts/dev.py test --ch 13
 ```
 
 下一章不再增加核心机制，而是把已有能力用于真实项目挑战。
+
+后台命令最终也会经过 ch23 的 `ShellPolicy`：`BackgroundManager` 自己起子进程、不走 `ShellTool`，所以策略是在它自己的 `validate_command` 里查的。
