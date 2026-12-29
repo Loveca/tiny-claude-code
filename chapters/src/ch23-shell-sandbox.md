@@ -8,6 +8,8 @@ ch02 的 `ShellTool` 只做了两件事：检查命令非空、检查长度。�
 
 问题在于**这个 hook 只覆盖 CLI 这一条路径**。子 agent、团队成员的 worktree、后台任务、workflow 里的 agent 步骤，都是直接拿到 tool registry 调 `execute()`——没有人会看到那个提问，代码也不会因此停下。
 
+后台任务还有一条更隐蔽的旁路：`BackgroundManager` 根本不经过 `ShellTool`，它自己用 `subprocess.run(..., shell=True)` 跑命令。所以策略还要接到它身上——否则「所有路径都过策略」这句话是假的。
+
 而子 agent 恰好是最需要防护的一层：它读到的东西来自文件、网页、工具输出，正是 prompt injection 最容易落脚的地方。
 
 本章给工具本身加一层：
@@ -16,6 +18,7 @@ ch02 的 `ShellTool` 只做了两件事：检查命令非空、检查长度。�
                     ┌── CLI：ch05 问人（可放行）
 命令 ──▶ ShellTool ─┤
                     └── ch23 策略（不可放行，所有路径生效）
+命令 ──▶ BackgroundManager ──▶ ch23 策略（它不走 ShellTool）
 ```
 
 完成后：
@@ -27,6 +30,7 @@ ch02 的 `ShellTool` 只做了两件事：检查命令非空、检查长度。�
 - `FOO=bar sudo ls`、`timeout -s KILL 10 sudo ls` 这类带赋值/包装词的写法一样被拒绝；
 - `echo hi | tee ../outside.txt`、`cp a.txt ../outside.txt` 这种写路径参数的写法被拒绝；
 - `sh -c "..."`、`env -S "..."` 这种把命令藏进字符串的写法被拒绝；
+- 后台任务也过策略：`BackgroundManager.submit` 拒绝被拦命令，`BackgroundSubmitTool` 返回错误字符串而不创建任务；
 - 拒绝仍然只是一个普通的工具结果，模型能看到原因并改道，而不是抛异常。
 
 ## 先建立心智模型
@@ -95,6 +99,7 @@ Error: blocked by shell policy: 'rm -rf' can destroy data
 | `shell_policy.py`（新） | `ShellPolicy`：黑名单、危险模式、秘密路径、越界写、命令替换、越界 `cd` |
 | `tools/shell.py` | 构造器接受 `policy`；`validate_command` 先过策略再进 shell |
 | `permissions.py` | 构造器接受 `policy`；`_check_rules` 补充策略结论，命中就要求用户确认 |
+| `background.py` | `BackgroundManager` 自己也起子进程，构造器接受 `policy`；`validate_command` 在 `submit` 前过策略，被拒时不创建任务 |
 
 ## 实现提示
 
@@ -120,6 +125,8 @@ resolved = (workspace / target).resolve()
 
 **4）接进工具。** `validate_command` 里先跑策略，再跑 `cd` 检查；失败直接返回错误字符串。`execute()` 本来就先调 `validate_command`，所以不用改执行部分。
 
+后台任务同理：`BackgroundManager` 自己起子进程，不走 `ShellTool`。它也有一个 `validate_command`，在 `submit` 前过策略；`BackgroundSubmitTool.execute` 先调它，被拒时直接返回错误字符串，不创建任务。
+
 **5）接进权限层。** ch05 原来的 token 列表保持不动（行为兼容），查不到时再问策略；策略给出原因就把原因拼进提问文案。注意**权限层只是去问人**，拒绝由工具层负责。
 
 **6）补上更容易被绕过的写法。** 基础版本实现之后，针对真实绕过又补了几类（每个都在测试里钉住）：
@@ -139,10 +146,11 @@ resolved = (workspace / target).resolve()
 python scripts/dev.py test --ch 23
 ```
 
-两个文件，74 个用例（68 + 6），全部离线，**不会真的执行危险命令**（被拒绝的用例断言输出里没有 `exit_code`）：
+三个文件，83 个用例（68 + 6 + 9），全部离线，**不会真的执行危险命令**（被拒绝的用例断言输出里没有 `exit_code`）：
 
 - **工具层**（68）：黑名单（含 `mkfs.ext4`）、危险模式、秘密路径、越界重定向（含紧贴 `>` 的写法）、越界写（`tee`/`cp`/`mv`）、工作区内放行、`/dev/null` 例外、命令替换、内嵌 shell 与 `env -S`、越界 `cd`/`pushd` 与 `cd` 选项、包装词与带值选项、引号与注释不误报、秘密路径词边界、普通命令与 `python -c` 不误伤、策略可注入、拒绝是普通结果
 - **权限层**（6）：策略结论变成提问理由、越界写与秘密读取也会提问、普通命令不提问、用户拒绝后阻断、策略可注入
+- **后台任务**（9）：`submit` 拒绝被拦命令、`BackgroundSubmitTool` 返回错误字符串且不建任务、越界写/内嵌 shell/越界 `cd` 也被拒、普通命令照常接受、空命令被拒、策略可注入
 
 ## 验收任务
 
@@ -219,6 +227,10 @@ python scripts/dev.py run --ref -- "跑一遍测试并总结结果"
 ### 让两份黑名单各写一套
 
 ch05 的 token 列表和 ch23 的模式表如果各维护一份，迟早漂移。让权限层复用策略的结论。
+
+### 以为后台任务会经过 ShellTool
+
+`BackgroundManager` 自己起子进程，不走 `ShellTool`。只给 `ShellTool` 接策略的话，`BackgroundSubmit` 这条路径仍然裸奔——它也要接同一个 `ShellPolicy`。
 
 ## 思考题
 
