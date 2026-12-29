@@ -13,6 +13,11 @@ chapter per feature, so the version history follows the chapter order.
   current 67 tests across nine files; ch20's HTTP exercise points at the real
   `FakeProvider`; ch17/ch18 use the standard `测试讲解` / `本章小结` headings;
   ch02/ch05/ch07/ch08 point forward to ch23/ch22/ch24.
+- ch23 now also covers background commands (`BackgroundManager` bypassed
+  `ShellTool` before; the chapter explains its own `validate_command`), ch13
+  points there, ch10 notes the dataclass session blocks, and ch20's test
+  overview mentions the loopback HTTP tests. A new test checks that every
+  chapter keeps the standard teaching sections.
 
 ### Added
 
@@ -25,6 +30,11 @@ chapter per feature, so the version history follows the chapter order.
 
 ### Fixed
 
+- `BackgroundManager` ran its commands with `subprocess.run(..., shell=True)`
+  without the ch23 `ShellPolicy`, so `BackgroundSubmit` was a way around the
+  policy the `ShellTool` enforces. It now takes a `policy`, validates in
+  `submit` (raising before a task exists), and `BackgroundSubmitTool` returns
+  the refusal as a normal tool result without scheduling anything.
 - `ShellPolicy` closed three more gaps after the previous round:
   - `env -S 'sudo ls'` (and `--split-string` / combined short flags such as
     `-iS`) hands a whole command line to `env`; it is now refused like a nested
