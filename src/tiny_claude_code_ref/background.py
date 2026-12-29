@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
+from tiny_claude_code_ref.shell_policy import ShellPolicy
 from tiny_claude_code_ref.tools.base import Tool
 
 
@@ -27,14 +28,33 @@ class BackgroundManager:
         workspace: str | Path | None = None,
         max_workers: int = 4,
         timeout: int = 300,
+        policy: ShellPolicy | None = None,
     ) -> None:
         self.workspace = Path(workspace or Path.cwd()).resolve()
         self.timeout = timeout
+        # ch23: background commands run in their own subprocess, so they would
+        # otherwise skip the shell policy the ShellTool enforces.
+        self.policy = policy or ShellPolicy()
         self.executor = ThreadPoolExecutor(max_workers=max_workers)
         self.tasks: dict[str, BackgroundTask] = {}
         self._notified: set[str] = set()
 
+    def validate_command(self, command: str) -> str | None:
+        """Apply the same shell policy `ShellTool` uses before scheduling."""
+        if not command or not command.strip():
+            return "Error: command cannot be empty"
+        reason = self.policy.review(command, self.workspace)
+        if reason:
+            return f"Error: blocked by shell policy: {reason}"
+        escaped = self.policy.cd_target(command, self.workspace)
+        if escaped:
+            return f"Error: blocked by shell policy: 'cd {escaped}' leaves the workspace"
+        return None
+
     def submit(self, command: str) -> str:
+        error = self.validate_command(command)
+        if error:
+            raise ValueError(error)
         task_id = uuid4().hex[:8]
         future = self.executor.submit(self._run, command)
         self.tasks[task_id] = BackgroundTask(task_id, command, future)
@@ -113,6 +133,9 @@ class BackgroundSubmitTool(Tool):
         }
 
     def execute(self, command: str) -> str:
+        error = self.manager.validate_command(command)
+        if error:
+            return error
         task_id = self.manager.submit(command)
         return f"background_task_id: {task_id}"
 
