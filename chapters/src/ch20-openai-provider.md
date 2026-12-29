@@ -136,7 +136,7 @@ create_client():
 python scripts/dev.py test --ch 20
 ```
 
-测试覆盖（全部离线，不发一个网络请求）：
+测试覆盖（全部离线，不发外网请求；其中 `test_provider_http.py` / `test_cli_http.py` 走本地 loopback 的真 HTTP，用 `conftest.FakeProvider`）：
 
 - 消息转换：system 前置、纯字符串 user、assistant 文本 + `tool_calls` 往返、`tool_result` 排在尾部文本之前、无文本时不产生空 user 消息、工具 schema 转 function
 - 响应适配：纯文本、tool_calls 与参数解析、非法 JSON → `input=None`、`finish_reason=length` → `max_tokens`、空 `choices` 抛 `OpenAIError`
@@ -144,6 +144,7 @@ python scripts/dev.py test --ch 20
 - 端到端：两轮 `agent_loop`（先工具调用再收尾文本）跑在 fake transport 上，检查第二次请求里确实带着 assistant `tool_calls` 和对应 `tool` 消息
 - 错误路径：`ErrorHandler` 对 429 `OpenAIError` 退避后成功（3 次调用），以及耗尽重试后原样抛出（4 次调用）
 - 选型：`LLM_PROVIDER=openai` 走适配层，其余与未设置时回到 Anthropic 客户端
+- 真 HTTP（`test_provider_http.py` 10 例、`test_cli_http.py` 6 例，`conftest.FakeProvider`）：真走 `urllib` 的 chat / 流式 / 工具碎片 / 429 / 连接失败；CLI 的 `--stream`、`--stream-retry`（确实打了两次服务端）、工具循环、会话落盘、404 上抛
 
 ## 验收任务
 
