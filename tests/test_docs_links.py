@@ -100,3 +100,29 @@ def test_extension_chapters_have_the_standard_sections(chapter_file: Path) -> No
     assert "## 常见错误" in text
     assert "## 思考题" in text
     assert "## Bonus Tasks" in text
+
+
+STANDARD_SECTIONS = (
+    "本章目标",
+    "测试讲解",
+    "验收任务",
+    "常见错误",
+    "思考题",
+    "Bonus Tasks",
+    "本章小结",
+)
+
+
+def test_every_chapter_uses_the_standard_sections() -> None:
+    """ch01-ch24 should all carry the same teaching skeleton."""
+    chapters = sorted((ROOT / "chapters" / "src").glob("ch[0-9][0-9]-*.md"))
+    assert chapters, "no chapter files found"
+
+    missing = []
+    for chapter in chapters:
+        text = chapter.read_text(encoding="utf-8")
+        absent = [name for name in STANDARD_SECTIONS if name not in text]
+        if absent:
+            missing.append(f"{chapter.name}: {absent}")
+
+    assert missing == []
